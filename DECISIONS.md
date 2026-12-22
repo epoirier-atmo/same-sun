@@ -110,3 +110,11 @@ The owner chose GitHub Pages hosting. This replaces the local server in the orig
 - **Without WebGL 2 there is no globe,** but search, places, charts and photos still work, and a message says so.
 - **Text contrast was measured from screenshots** of every screen, against what is really painted behind each word: at least 4.5 to 1, or 3 to 1 for large text.
 - **Checked in Chromium, WebKit and Firefox.** WebKit is the engine in Safari, but not Safari itself.
+
+## After launch: phones
+
+- **Two fingers pinch to zoom, and nothing is flung after a pinch.** Before, two fingers were read as one finger jumping back and forth, which could spin the globe 35 times. The logic now lives in `packages/core/src/gesture.ts`, with tests.
+- **A flick coasts about 45 degrees at most,** and stopping before letting go leaves the globe still.
+- **A drag can start on a place name.** Only a tap opens it.
+- **On phones the four actions sit right under the headline,** and the year dial takes their place when it is open, so the night side stays in view.
+- **A place page on a phone keeps two buttons under the thumb.** Reports, search and settings are one step back, on the line.

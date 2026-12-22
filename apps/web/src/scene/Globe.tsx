@@ -1,3 +1,4 @@
+import { Gesture } from '@same-sun/core'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { Vector2 } from 'three'
@@ -49,18 +50,35 @@ export function Globe({ onReady }: { onReady: () => void }) {
   useEffect(() => {
     const el = gl.domElement
     const s = spin.current
-    let last = [0, 0, 0]
-    const down = (e: PointerEvent) => { letGo(); s.held = true; s.vx = s.vy = 0; last = [e.clientX, e.clientY, e.timeStamp]; el.setPointerCapture(e.pointerId) }
-    const move = (e: PointerEvent) => {
-      if (!s.held) return
-      const per = 57.3 / layoutFor(size.width, size.height).r
-      const dx = -(e.clientX - last[0]) * per, dy = paint.walk > 0.5 ? 0 : (e.clientY - last[1]) * per
-      const dt = Math.max(1, e.timeStamp - last[2]) / 1000
-      paint.lon += dx; paint.lat = Math.max(-80, Math.min(80, paint.lat + dy))
-      s.vx = s.vx * 0.6 + (dx / dt) * 0.4; s.vy = s.vy * 0.6 + (dy / dt) * 0.4
-      last = [e.clientX, e.clientY, e.timeStamp]
+    const g = new Gesture()
+    const per = () => 57.3 / layoutFor(size.width, size.height).r
+    const walking = () => paint.walk > 0.5
+    // Names float over the globe, so a finger that lands on one can still turn it.
+    const ours = (e: Event) => e.target === el || !!(e.target as Element).closest?.('.labels, .post')
+    const down = (e: PointerEvent) => {
+      if (!ours(e) || (e.pointerType === 'mouse' && e.button !== 0)) return
+      letGo(); s.held = true; s.vx = s.vy = 0
+      g.down(e.pointerId, e.clientX, e.clientY, e.timeStamp)
+      if (e.target === el) el.setPointerCapture(e.pointerId)
     }
-    const up = () => { s.held = false; s.idle = 0 }
+    const move = (e: PointerEvent) => {
+      if (!g.held) return
+      const { dx, dy, scale } = g.move(e.pointerId, e.clientX, e.clientY, e.timeStamp), deg = per()
+      paint.lon -= dx * deg
+      if (walking()) return
+      paint.lat = Math.max(-80, Math.min(80, paint.lat + dy * deg))
+      paint.zoom = Math.max(0.7, Math.min(4, paint.zoom * scale))
+    }
+    const up = (e: PointerEvent) => {
+      if (!g.held) return
+      const { vx, vy } = g.up(e.pointerId, e.timeStamp)
+      if (g.held) return
+      const deg = per(), most = (v: number) => Math.max(-150, Math.min(150, v)) // degrees a second, about 45 degrees in all
+      s.held = false; s.idle = 0; s.vx = most(-vx * deg); s.vy = walking() ? 0 : most(vy * deg)
+    }
+    const stop = () => { g.cancel(); s.held = false; s.idle = 0; s.vx = s.vy = 0 }
+    // Letting go over a name after a drag is not a click on it.
+    const click = (e: MouseEvent) => { if (g.traveled > 8 && ours(e)) { e.stopPropagation(); e.preventDefault() } g.traveled = 0 }
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
       letGo()
@@ -68,12 +86,12 @@ export function Globe({ onReady }: { onReady: () => void }) {
       paint.zoom = Math.max(0.7, Math.min(4, paint.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016))))
     }
     el.addEventListener('wheel', wheel, { passive: false })
-    el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move)
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
+    addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up)
+    addEventListener('pointercancel', stop); addEventListener('blur', stop); addEventListener('click', click, true)
     return () => {
       el.removeEventListener('wheel', wheel)
-      el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move)
-      el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up)
+      removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up)
+      removeEventListener('pointercancel', stop); removeEventListener('blur', stop); removeEventListener('click', click, true)
     }
   }, [gl, size])
 

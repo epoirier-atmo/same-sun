@@ -57,7 +57,7 @@ export function Line() {
   const crowd = `${n.toLocaleString('en-US')} ${n === 1 ? 'city or town' : 'cities and towns'} in ${nations} ${nations === 1 ? 'country' : 'countries'}`
   const name = <button className="inline" title="Read about it" onClick={() => open(origin)}>{where}</button>
   return (
-    <section className="panel line" key={origin.id || origin.name}>
+    <section className={`panel line${yearOpen ? ' turning' : ''}`} key={origin.id || origin.name}>
       <button className="brand" onClick={startOver} title="Start over">Same Sun</button>
       <h1>{formatLat(origin.lat)}</h1>
       {origin.bare && <p className="lede">{nearWords(origin, units.distance)}</p>}
@@ -67,6 +67,13 @@ export function Line() {
             : widened ? <>{name} has only {crowd} anywhere near its line.</>
               : <>{name} shares its sun with {crowd}.</>}
       </p>
+      <nav className="more" aria-label="More about this line">
+        <button className="main" onClick={() => void walk()}>Walk the line</button>
+        <button onClick={meetRelatives}>Meet the relatives</button>
+        {!yearOpen && <button onClick={openYear}>Turn the year</button>}
+        <button onClick={report}>Make a report</button>
+      </nav>
+      {yearOpen && <Year origin={origin} />}
       {error && <p className="note" role="alert">{error}</p>}
       {widened && <p className="note">Few people live this close to the line, so the search was widened to {units.distance(used * MILES_PER_DEGREE)} on each side. Their daylight is not quite the same.</p>}
       {everyone && all ? <Everyone onClose={() => setEveryone(false)} /> : line.length > 0 && <div className="appear">
@@ -83,13 +90,6 @@ export function Line() {
         <span>Within {units.distance(halfWidth * MILES_PER_DEGREE)} of the line</span>
         <input type="range" min={0.1} max={1.5} step={0.1} value={halfWidth} onChange={(e) => setWidth(+e.target.value)} style={{ '--fill': `${((halfWidth - 0.1) / 1.4) * 100}%` } as React.CSSProperties} />
       </label>
-      <nav className="more" aria-label="More about this line">
-        <button className="main" onClick={() => void walk()}>Walk the line</button>
-        <button onClick={meetRelatives}>Meet the relatives</button>
-        {!yearOpen && <button onClick={openYear}>Turn the year</button>}
-        <button onClick={report}>Make a report</button>
-      </nav>
-      {yearOpen && <Year origin={origin} />}
     </section>
   )
 }
