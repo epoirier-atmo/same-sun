@@ -2,7 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { formatLat } from '@same-sun/core'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { nudge } from './land/land'
-import { atlas, follow, open as openPlace, showLine, useJourney } from './journey'
+import { atlas, follow, open as openPlace, showLine, untell, useJourney } from './journey'
 import { Globe } from './scene/Globe'
 import { sheet } from './scene/layout'
 import { paint, still, useUI } from './scene/state'
@@ -21,7 +21,8 @@ import { Search } from './ui/Search'
 import { Settings } from './ui/Settings'
 import { useYear } from './ui/Year'
 
-// Only loaded when someone asks for a report.
+// Only loaded when someone asks for them.
+const Made = lazy(() => import('./ui/Made').then((m) => ({ default: m.Made })))
 const Report = lazy(() => import('./report/Report').then((m) => ({ default: m.Report })))
 
 /** Without WebGL 2 there is no globe, but every word and number still works. */
@@ -33,6 +34,7 @@ function stepBack() {
   const open = document.querySelector<HTMLDetailsElement>('main > details[open], .why[open]'), { view, focus } = useJourney.getState()
   if (open) { open.open = false; open.querySelector('summary')?.focus() }
   else if (useYear.getState().open && view === 'line') useYear.setState({ open: false })
+  else if (view === 'made') untell()
   else if (view === 'land' && focus) openPlace(focus)
   else if (view !== 'opening' && view !== 'line') showLine()
 }
@@ -99,6 +101,7 @@ export function App() {
           {view === 'relatives' && <Relatives />}
           {view === 'walk' && <Walk />}
           {view === 'land' && <Land />}
+          {view === 'made' && <Suspense fallback={null}><Made /></Suspense>}
           {view === 'opening' && error && <p className="oops" role="alert">{error}</p>}
           {!canPaint && ['opening', 'line', 'place', 'walk'].includes(view) && <p className="oops unpainted" role="alert">This browser cannot paint the globe, which needs WebGL 2. Search and places still work.</p>}
           {failed && <p className="oops" role="alert">The globe could not be loaded. Check your connection and reload the page.</p>}

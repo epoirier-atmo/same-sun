@@ -5,7 +5,7 @@ import { getArticle } from './live'
 import { closeLand, openLand } from './land/land'
 import { landArea } from './scene/layout'
 import { asset, type Dot, scene } from './scene/state'
-import { arrive, backToLine, backToOpening, beside, besideView, descend, nightfall, unroll, visit } from './scene/timelines'
+import { arrive, backToLine, backToOpening, beginTale, beside, besideView, descend, endTale, nightfall, unroll, visit } from './scene/timelines'
 
 export const atlas = openAtlas(async (name) => {
   const r = await fetch(asset(`data/${name}.json`))
@@ -20,7 +20,7 @@ export interface Spot extends Place {
 export const LINE_WIDTH = WIDEN[0]
 
 interface Journey {
-  view: 'opening' | 'line' | 'place' | 'compare' | 'report' | 'relatives' | 'walk' | 'land'
+  view: 'opening' | 'line' | 'place' | 'compare' | 'report' | 'relatives' | 'walk' | 'land' | 'made'
   origin: Spot | null
   focus: Spot | null
   halfWidth: number
@@ -88,7 +88,7 @@ async function findLine() {
 const ref = (p: Point & { id: number }) => `${p.id}@${p.lat.toFixed(3)},${p.lon.toFixed(3)}`
 function address() {
   const { origin, focus, view } = get()
-  const hash = origin ? `#${ref(origin)}${view === 'report' || view === 'relatives' || view === 'walk' ? `/${view}` : view === 'line' || !focus ? '' : `/${ref(focus)}${view === 'compare' || view === 'land' ? `/${view}` : ''}`}` : ''
+  const hash = view === 'made' ? '#made' : origin ? `#${ref(origin)}${view === 'report' || view === 'relatives' || view === 'walk' ? `/${view}` : view === 'line' || !focus ? '' : `/${ref(focus)}${view === 'compare' || view === 'land' ? `/${view}` : ''}`}` : ''
   if (hash !== location.hash) history.pushState(null, '', hash || location.pathname + location.search)
 }
 
@@ -106,8 +106,8 @@ async function find(p: Point & { id: number; name?: string }): Promise<Spot> {
   return found
 }
 
-/** Someone picked a place: go there and paint its line. */
-export async function choose(p: PlaceName | Point) {
+/** Someone picked a place: go there and paint its line. When a link led here, the address is already right. */
+export async function choose(p: PlaceName | Point, linked = false) {
   const mine = ++request
   try {
     const origin = await find('id' in p ? { id: p.id, lat: p.lat, lon: p.lon, name: p.name } : { id: 0, lat: p.lat, lon: p.lon })
@@ -115,7 +115,7 @@ export async function choose(p: PlaceName | Point) {
     set({ view: 'line', origin, focus: null, line: [], mirror: [], all: null, halfWidth: LINE_WIDTH, used: LINE_WIDTH, widened: false, error: null })
     placeDots()
     arrive(origin)
-    address()
+    if (!linked) address()
     await findLine()
   } catch { if (mine === request) set({ error: NO_DATA }) }
 }
@@ -142,6 +142,19 @@ export function lookDown(p: Spot) {
 /** Open sea has nothing to show from above, and the map ends short of the poles. */
 export const hasGround = (p: Spot) => (!p.bare?.sea || (p.bare.near?.miles ?? 99) < 12) && Math.abs(p.lat) < 84
 useJourney.subscribe((s, old) => { if (old.view === 'land' && s.view !== 'land') closeLand() })
+/** The story of how this was made. Its page moves the globe while you scroll. */
+export function tell() {
+  if (get().view === 'made') return
+  request++
+  before = location.hash === '#made' ? null : location.hash
+  set({ view: 'made', error: null })
+  beginTale()
+  address()
+}
+let before: string | null = null
+/** Back to where the story was opened from. */
+export function untell() { if (before !== null) history.back(); else startOver() }
+useJourney.subscribe((s, old) => { if (old.view === 'made' && s.view !== 'made') endTale(s.origin) })
 /** Two places side by side, one globe each. */
 export function compare(p: Spot) {
   const { origin } = get()
@@ -224,10 +237,11 @@ function read(text: string | undefined) {
 /** Follows the address bar: shared links, and the back button. */
 export async function follow() {
   const parts = location.hash.slice(1).split('/'), [home, closer] = parts.map(read)
-  if (!home) { if (get().origin) startOver(); return }
+  if (parts[0] === 'made') { tell(); return }
+  if (!home) { if (get().origin || get().view === 'made') startOver(); return }
   const { origin } = get()
   const same = origin && (home.id ? origin.id === home.id : origin.lat === home.lat && origin.lon === home.lon)
-  if (!same) { const hash = location.hash; await choose(home as PlaceName); if (parts[1]) history.replaceState(null, '', hash) }
+  if (!same) await choose(home as PlaceName, true)
   if (closer) { try { const p = await find(closer); (parts[2] === 'compare' ? compare : parts[2] === 'land' && hasGround(p) ? lookDown : open)(p) } catch { set({ error: NO_DATA }) } }
   else if (parts[1] === 'report') report()
   else if (parts[1] === 'relatives') meetRelatives()

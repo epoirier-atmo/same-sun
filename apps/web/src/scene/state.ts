@@ -5,8 +5,8 @@ import { create } from 'zustand'
 export const paint = {
   pencil: 0, reveal: 0, wet: 1, stroke: 0, mirror: 0, bloom: 0, ink: 0,
   lat: 17.7, lon: -73, zoom: 1,
-  /** Which framing the globe is in. The six always add up to 1. */
-  opening: 1, line: 0, place: 0, compare: 0, walk: 0, land: 0,
+  /** Which framing the globe is in. They always add up to 1. */
+  opening: 1, line: 0, place: 0, compare: 0, walk: 0, land: 0, made: 0,
   /** How far the ground around a place has been painted over the globe. */
   cover: 0,
   /** From globe (0) to flat map (1), then from map to the painted ground. */
@@ -19,6 +19,8 @@ export const paint = {
   lineLat: 29.65, lineLon: -82.32,
 }
 export type Paint = typeof paint
+/** While the story of how this was made is open, scrolling moves the paint, and the climate colors with it. */
+export const tale = { on: false, climate: 1 }
 
 /** Four numbers for each of 4,320 columns: the line and two ridges north of it, in meters, then land. */
 export interface Ground { lat: number; cells: Float32Array }

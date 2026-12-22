@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react'
+import { tell } from '../journey'
 import { asset } from '../scene/state'
+
+/** Who made this. */
+const MAKER = 'epoirier-atmo'
 
 const BY = ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'], SA = ['CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/']
 const SOURCES: { what: string; who: string; url: string; terms: string[]; note?: string }[] = [
@@ -24,7 +28,8 @@ export function Credits({ onClose }: { onClose: () => void }) {
   return (
     <dialog ref={box} className="credits" aria-labelledby="credits" onClose={onClose}>
       <h1 id="credits" tabIndex={-1} autoFocus>Credits and sources</h1>
-      <p>Same Sun is a free, non-commercial project. Its code is on <Out to="https://github.com/epoirier-atmo/same-sun">GitHub</Out> under the MIT license. Everything below belongs to the people who made it.</p>
+      <p>Same Sun is made by <Out to="https://github.com/epoirier-atmo">{MAKER}</Out>, with the code written by Claude. <button className="inline" onClick={() => { box.current?.close(); tell() }}>See how it was made</button></p>
+      <p>It is a free, non-commercial project. Its code is on <Out to="https://github.com/epoirier-atmo/same-sun">GitHub</Out> under the MIT license. Everything below belongs to the people who made it.</p>
       <ul>{SOURCES.map((s) => <li key={s.what}><b>{s.what}</b><br /><Out to={s.url}>{s.who}</Out>. {s.terms[1] ? <Out to={s.terms[1]}>{s.terms[0]}</Out> : s.terms[0]}.{s.note && ` ${s.note}`}</li>)}</ul>
       <p>None of them endorse this project. Software used here keeps its own licenses: <a href={asset('licenses.txt')} target="_blank" rel="noreferrer">read them</a>.</p>
       <h2>What leaves your browser</h2>

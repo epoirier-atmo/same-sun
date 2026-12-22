@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { paint, type Paint, scene } from './state'
+import { paint, type Paint, scene, tale } from './state'
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -44,9 +44,9 @@ export function paintLine(delay = 0) {
     .to(paint, { mirror: 1, duration: 2.6, ease: 'power1.inOut' }, delay + 2.1)
 }
 
-type Frame = 'opening' | 'line' | 'place' | 'compare' | 'walk' | 'land'
+type Frame = 'opening' | 'line' | 'place' | 'compare' | 'walk' | 'land' | 'made'
 export function frameAs(f: Frame, duration = 1.6) {
-  const to = { opening: 0, line: 0, place: 0, compare: 0, walk: 0, land: 0, [f]: 1 }
+  const to = { opening: 0, line: 0, place: 0, compare: 0, walk: 0, land: 0, made: 0, [f]: 1 }
   if (f !== 'land' && paint.cover > 0) uncover()
   if (f !== 'walk' && paint.flat > 0) rollUp()
   const t = fresh('frame')
@@ -153,6 +153,14 @@ export function backToOpening() {
   frameAs('opening')
   fly(fresh('camera'), { lat: 17.7, lon: paint.lon })
   fresh('line').to(paint, { ink: 0, duration: 0.35 }).call(() => { Object.assign(paint, LINE); scene.dots = [] })
+}
+
+/** Scrolling takes over all of the paint. */
+export function beginTale() { for (const t of Object.values(running)) t.kill(); gsap.killTweensOf(paint); tale.on = true; tale.climate = 1 }
+/** Hands the paint back finished, with or without a line on it. */
+export function endTale(o: View | null) {
+  tale.on = false
+  Object.assign(paint, GLOBE_DONE, o ? { ...LINE_DONE, ink: 1, lineLat: o.lat, lineLon: o.lon } : { ...LINE, ink: 0 }, { night: 0, cover: 0 })
 }
 
 /** Any input hurries the paint along to its finished state. */

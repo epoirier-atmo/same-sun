@@ -1,6 +1,7 @@
 import { forgetSaved } from '../live'
 import { useEffect, useState } from 'react'
 import { Credits } from './Credits'
+import { tell } from '../journey'
 import { KNOBS, remember, STYLE, useUI } from '../scene/state'
 
 /** iPhones have no full screen for pages, but a page on the Home Screen opens without the browser around it. */
@@ -42,6 +43,7 @@ export function Settings() {
         <FullScreen />
         <button className="link" onClick={() => void forgetSaved().then(() => setCleared(true))}>{cleared ? 'Cleared' : 'Clear saved photos and weather'}</button>
         <button className="link" onClick={() => setCredits(true)}>Credits and sources</button>
+        <button className="link" onClick={tell}>How this was made</button>
       </div>
     </details>
     {credits && <Credits onClose={() => setCredits(false)} />}

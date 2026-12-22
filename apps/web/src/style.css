@@ -308,3 +308,27 @@ main.land .settings { display: none; }
 @media (max-height: 500px) and (min-aspect-ratio: 5/4) {
   main.land { padding: 0 env(safe-area-inset-right) 0 62vw; } .panel.land { min-height: 101lvh; padding-top: 1rem; } .panel.land h1 { font-size: 1.7rem; } .lens { position: fixed; top: auto; bottom: 14px; right: calc(38vw + 24px); }
 }
+
+/* How this was made: the words scroll, and the globe follows them. */
+main.made .settings, main.made .search { display: none; }
+body:has(main.made) .stage { pointer-events: none; }
+.made .leave { position: fixed; right: 2.2vw; top: 2.6vh; z-index: 3; padding: 0.5rem 0.95rem; background: var(--paper); border: 2px solid var(--ink); border-radius: 4px; font-weight: 700; } .made .leave:hover { background: var(--ink); color: var(--paper); }
+section.made { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; }
+.told { position: relative; width: max(38vw, 27rem); padding: 0 5vw 0 7vw; background: linear-gradient(to right, var(--paper) 88%, transparent); }
+.told header, .told article { min-height: 88vh; opacity: 0.4; transition: opacity 0.35s; } .told .now, .told :is(header, article):focus-within { opacity: 1; }
+.told header { padding-top: 24vh; } .told article:last-child { min-height: 70vh; }
+.told h1 { font-size: 3.1rem; outline: 0; text-wrap: balance; } .told h2 { font-size: 2.1rem; text-wrap: balance; } .told p { margin-top: 0.9rem; font-size: 1.12rem; }
+.told .when { margin: 0 0 0.3rem; font-size: 1rem; font-weight: 700; }
+.thread { position: absolute; left: 4.4vw; top: 25vh; bottom: 62vh; width: 2px; background: repeating-linear-gradient(#26334d59 0 5px, transparent 5px 9px); } .thread i { position: absolute; left: -1px; top: 0; width: 4px; height: 100%; border-radius: 2px; background: var(--ink); transform: scaleY(0); transform-origin: top; }
+.told article { position: relative; } .told article::before { content: ''; position: absolute; left: calc(-2.6vw - 6px); top: 0.35rem; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); transition: background 0.35s; } .told article.now::before { background: var(--ink); }
+@media (max-width: 819px), (max-height: 500px) {
+  main.made { position: static; } section.made { position: relative; inset: auto; overflow: visible; }
+  /* The globe lies over the words, which slide away under it. */
+  body:has(main.made) .stage { z-index: 2; } body:has(main.made) .brow { z-index: 3; }
+  .made .leave { right: 14px; top: calc(10px + env(safe-area-inset-top)); }
+  .told { width: auto; padding: 44svh 22px 0 48px; background: none; } .told header { padding-top: 0; } .told header, .told article { min-height: 66svh; } .told article:last-child { min-height: 62svh; }
+  .told h1 { font-size: 2.3rem; } .told h2 { font-size: 1.8rem; } .thread { left: 22px; top: 45svh; bottom: 58svh; } .told article::before { left: -32px; }
+}
+@media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+  .told { margin-left: 50vw; padding: 0 calc(20px + env(safe-area-inset-right)) 0 40px; } .told header { padding-top: 22svh; } .told header, .told article { min-height: 96svh; } .thread { left: 16px; top: 22svh; bottom: 70svh; } .made .leave { font-size: 0.9rem; padding: 0.3rem 0.7rem; }
+}

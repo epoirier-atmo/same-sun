@@ -6,7 +6,7 @@ import { useJourney } from '../journey'
 import { halt, land, pan, tendLand, zoomAt } from '../land/land'
 import { followers, landArea, layoutFor, measureSheet, room, sheet } from './layout'
 import { Painter } from './Painter'
-import { paint, scene, useUI } from './state'
+import { paint, scene, tale, useUI } from './state'
 import { calm, letGo } from './timelines'
 
 /** GPU time per frame, where the browser allows measuring it. */
@@ -40,7 +40,7 @@ export function Globe({ onReady }: { onReady: () => void }) {
   const painter = useMemo(() => new Painter(gl, quality === 'low'), [gl, quality])
   useEffect(() => () => painter.dispose(), [painter])
   // The shaders for walking the line are compiled while nobody is waiting for them.
-  useEffect(() => useJourney.subscribe((s) => { if (s.view === 'line' && s.line.length) setTimeout(() => painter.prepareWalk(), 6500) }), [painter])
+  useEffect(() => useJourney.subscribe((s) => { if (s.view === 'made') setTimeout(() => painter.prepareWalk(), 1500); else if (s.view === 'line' && s.line.length) setTimeout(() => painter.prepareWalk(), 6500) }), [painter])
   const last = useRef('')
   const timer = useMemo(() => new GpuTimer(gl.getContext() as WebGL2RenderingContext), [gl])
   const spin = useRef({ held: false, vx: 0, vy: 0, idle: 9 })
@@ -119,7 +119,7 @@ export function Globe({ onReady }: { onReady: () => void }) {
     const most = document.documentElement.scrollHeight > innerHeight + 1 ? Math.max(0, scrollY) : 0
     if (sheet.glide) { sheet.y += (most - sheet.y) * (calm() ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(most - sheet.y) < 1) sheet.glide = false }
     else sheet.y = most
-    const words = paint.line + paint.place + paint.compare + paint.land
+    const words = paint.line + paint.place + paint.compare + paint.land + paint.made + (tale.on ? paint.walk : 0)
     let width = '', height = '', mask = '', tucked = false, leaving = false
     if (sheet.kind === 'tall') {
       const { now, open } = room()
@@ -167,11 +167,12 @@ export function Globe({ onReady }: { onReady: () => void }) {
     const layout = layoutFor(size.width, size.height)
     if (ui.close !== (paint.zoom > 1.15)) useUI.setState({ close: paint.zoom > 1.15 })
     // A still picture is not painted twice. Saves battery.
-    const look = [Object.values(paint), Object.values(ui.knobs), JSON.stringify(layout), scene.dots.map((d) => [d.id, d.open, d.size]), scene.ground?.lat, paint.land > 0 && sheet.y, land.x, land.y, land.k, land.version, land.sheets.map((q) => q.shown), size.width, size.height, gl.getPixelRatio(), painter.version, quality].join()
+    const knobs = tale.on ? { ...ui.knobs, climate: ui.knobs.climate * tale.climate } : ui.knobs
+    const look = [Object.values(paint), Object.values(knobs), JSON.stringify(layout), scene.dots.map((d) => [d.id, d.open, d.size]), scene.ground?.lat, paint.land > 0 && sheet.y, land.x, land.y, land.k, land.version, land.sheets.map((q) => q.shown), size.width, size.height, gl.getPixelRatio(), painter.version, quality].join()
     if (look !== last.current) {
       last.current = look
       timer.begin()
-      painter.render(paint, scene.dots, ui.knobs, layout)
+      painter.render(paint, scene.dots, knobs, layout)
       timer.end()
       for (const f of followers) f(layout)
     }

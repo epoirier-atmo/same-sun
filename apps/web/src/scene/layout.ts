@@ -1,5 +1,5 @@
 import type { Layout } from './Painter'
-import { paint, scene, still, useUI } from './state'
+import { paint, scene, still, tale, useUI } from './state'
 
 const RAD = Math.PI / 180
 
@@ -22,10 +22,12 @@ export function landArea() {
 }
 /** The strip left for the globe once it is out of the way. */
 export const HEAD = 60
+/** The share of an upright phone the globe keeps while its story is told. */
+const STORY = 0.42
 /** Room for the globe above the words, before and after scrolling. Upright phones only. */
 export function room() {
-  const words = paint.line + paint.place + paint.compare, full = paint.opening + paint.walk // the ground around a place is simply covered as you scroll
-  const rest = sheet.small * (0.5 * (paint.line + paint.place) + 0.32 * paint.compare + LAND_TALL * paint.land) + sheet.h * full, least = (HEAD + sheet.top) * words + sheet.h * full
+  const words = paint.line + paint.place + paint.compare, story = paint.made + (tale.on ? paint.walk : 0), full = paint.opening + (tale.on ? 0 : paint.walk) // the ground around a place is simply covered as you scroll
+  const rest = sheet.small * (0.5 * (paint.line + paint.place) + 0.32 * paint.compare + LAND_TALL * paint.land) + sheet.h * full + STORY * sheet.small * story, least = (HEAD + sheet.top) * words + sheet.h * full + STORY * sheet.small * story
   const now = Math.max(least, rest - sheet.y)
   return { now, /** 1 at rest, 0 when tucked away. */ open: rest > least ? (now - least) / (rest - least) : 1 }
 }
@@ -38,19 +40,19 @@ export function layoutFor(w: number, h: number): Layout {
   if (still === 'c') return { cx: 542, cy: 540, r: 399, keep: FREE }
   const left = useUI.getState().debug && sheet.kind === 'desk' ? 324 : 0 // make room for the debug panel
   // Flat, the globe's radius is what sets miles per pixel.
-  const small = sheet.kind === 'tall', wide = sheet.kind === 'wide', s = sheet.small || h, ppd = Math.max(w / 150, 6.2), base = (small ? 0.6 * s : wide ? 0.62 * s : 0.69 * h), flat = ppd / RAD
-  const k: [number, number, number] = [0.5 * w, 0, flat], area = landArea(), around = [area.x + area.w / 2, area.y + area.h / 2, 1.5 * Math.min(h, area.w)]
+  const small = sheet.kind === 'tall', wide = sheet.kind === 'wide', s = sheet.small || h, ppd = Math.max(w / 150, 6.2), base = tale.on ? (small ? 0.3 * s : 0.62 * s) : (small ? 0.6 * s : wide ? 0.62 * s : 0.69 * h), flat = ppd / RAD
+  const k: [number, number, number] = [0.5 * w, 0, flat], area = landArea(), tell = small ? [0.5 * w, 0.225 * s, Math.min(0.4 * w, 0.165 * s)] : wide ? [0.26 * w, 0.52 * s, Math.min(0.22 * w, 0.4 * s)] : [0.68 * w, 0.51 * h, Math.min(0.4 * h, 0.27 * w)], around = [area.x + area.w / 2, area.y + area.h / 2, 1.5 * Math.min(h, area.w)]
   const [o, l, p, c] = small
     ? [[0.5 * w, 0.62 * s, Math.min(0.42 * w, 0.27 * s)], [0.5 * w, 0.27 * s, Math.min(0.41 * w, 0.2 * s)], [0.5 * w, 0.23 * s, Math.min(0.6 * w, 0.255 * s)], [0.26 * w, 0.17 * s, Math.min(0.21 * w, 0.13 * s)]]
     : wide ? [[0.5 * w, 0.62 * s, 0.29 * s], [0.26 * w, 0.54 * s, Math.min(0.22 * w, 0.4 * s)], [0.24 * w, 0.52 * s, Math.min(0.3 * w, 0.56 * s)], [0.135 * w, 0.5 * s, Math.min(0.105 * w, 0.4 * s)]]
     : [[0.5 * w + left / 2, 0.58 * h, Math.min(0.352 * h, 0.36 * w)], [0.6 * w, 0.515 * h, Math.min(0.428 * h, 0.27 * w)], [0.12 * w, 0.53 * h, Math.min(0.64 * h, 0.395 * w)], [0.2 * w, 0.29 * h, Math.min(0.19 * h, 0.13 * w)]]
   const stage = wide ? w * (1 - 0.5 * paint.compare) : w // sideways, both globes of a comparison stay left
-  const blend = (i: number) => o[i] * paint.opening + l[i] * paint.line + p[i] * paint.place + c[i] * paint.compare + k[i] * paint.walk + around[i] * paint.land
+  const blend = (i: number) => o[i] * paint.opening + l[i] * paint.line + p[i] * paint.place + c[i] * paint.compare + k[i] * paint.walk + around[i] * paint.land + tell[i] * paint.made
   // Scrolled away, the globe rests in the corner of the header.
   const { open } = small && paint.land < 0.5 ? room() : { open: 1 }, tucked = [40, sheet.top + HEAD / 2, 22]
   const mix = (i: number) => tucked[i] + (blend(i) - tucked[i]) * open
   const keep: Layout['keep'] = sheet.kind !== 'desk' ? [-1e5, 1e5, paint.opening * w, 0.23 * h]
-    : [paint.line * Math.max(330, 0.29 * w), w - paint.place * 0.46 * w, paint.opening * 0.2 * w, 0.2 * h]
+    : [paint.line * Math.max(330, 0.29 * w) + paint.made * 0.38 * w, w - paint.place * 0.46 * w, paint.opening * 0.2 * w, 0.2 * h]
   const { other } = scene
   // It slides in from the right while the first makes room.
   const second = other && paint.compare > 0.02 ? {
@@ -58,7 +60,7 @@ export function layoutFor(w: number, h: number): Layout {
     lat: Math.max(-85, Math.min(85, paint.lat + other.dLat)), lon: paint.lon + other.dLon,
   } : undefined
   k[1] = base + paint.lineLat * RAD * flat // puts the line itself on the baseline
-  return { cx: mix(0), cy: mix(1), r: mix(2) * paint.zoom, keep, second, walk: paint.walk > 0.5 ? { base, ppd, tall: (0.052 * h) / 1000 } : undefined, land: paint.cover > 0 ? area : undefined }
+  return { cx: mix(0), cy: mix(1), r: mix(2) * paint.zoom, keep, second, walk: paint.walk > 0.5 ? { base, ppd, tall: ((tale.on && small ? 0.026 : 0.052) * h) / 1000 } : undefined, land: paint.cover > 0 ? area : undefined }
 }
 
 export interface Spot2D { x: number; y: number; /** Above 0 on the near side. */ z: number }

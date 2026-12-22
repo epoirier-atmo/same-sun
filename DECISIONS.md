@@ -139,3 +139,12 @@ The owner chose GitHub Pages hosting. This replaces the local server in the orig
 - Peaks are only named where the ground really rises (over 150 m of relief). In flat country the map data calls every bump a peak.
 - Around the 180th meridian near Fiji the height data holds sea floor under dry land. Where dry land reads lower than 500 m below sea level, which is lower than any on Earth, that ground is painted flat and the page says so.
 - On phones Safari's own pinch gestures are blocked over the paint, so a pinch never opens the tab overview.
+
+## How this was made
+
+- The story opens from Credits and sources, and from Settings. Its address is `#made`.
+- There are no pictures or recordings in it. Scrolling moves the real globe through each stage, so it always shows the current paint.
+- Each chapter is one entry in `apps/web/src/ui/Made.tsx`: a time, a title, a few sentences and what the globe should look like. A new feature gets a new entry.
+- The times are those of the commits. The text only says what the commits and these notes can back up.
+- The thread beside the text is ink, because red belongs to the latitude line.
+- With reduced motion, the globe jumps from stage to stage.
