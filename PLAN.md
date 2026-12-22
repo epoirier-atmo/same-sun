@@ -2,7 +2,7 @@
 
 *Working title. Type a place, see everyone who shares its latitude.*
 
-Prepared Dec 22, 2026 for a Claude Code build with Opus 5.6.
+Prepared Dec 22, 2026 for a Claude Code build with Opus 5.6. Revised the same day: the app is now a static site for GitHub Pages, with no server.
 
 ## 1. The idea
 
@@ -10,17 +10,18 @@ Two places on the same latitude get the same length of day and the same noon sun
 
 The user types a city, landmark or natural feature. A watercolor globe turns to it, a brush paints its parallel around the planet, and places along the line bloom into view. From there they can explore the place, meet its relatives, walk the line, and export an illustrated report.
 
-**What this is:** a non-commercial hobby project that runs on your own computer, with the code in a public repo on a personal GitHub account. No user accounts, no cloud backend, no analytics.
+**What this is:** a non-commercial hobby project that runs entirely in the browser, as a static site on GitHub Pages, with the code in a public repo on a personal GitHub account. No server, no user accounts, no cloud backend, no analytics.
 
-**Test hardware:** 16-inch MacBook Pro (late 2024, 48 GB), plus an external 4K display.
+**Test hardware:** 16-inch MacBook Pro (late 2024, 48 GB), plus an external 4K display. Also check the lower quality mode at phone size and with a slowed-down processor.
 
 ### Good looks like
 - The first 10 seconds make someone say "wow", before they read a word.
 - Every fact on screen is traceable to a data source.
-- It still works, with less detail, when the internet is off.
+- It still works, with less detail, when the internet drops after a first visit.
+- The first load is small, and it stays usable on a phone or an older laptop.
 
 ### Not in version 1
-Mobile, multi-user, a hosted public website, street-level maps, routing or booking.
+A phone-first design (phones get a simple stacked layout and lower quality paint), multi-user, street-level maps, routing or booking.
 
 ## 2. Core experience
 
@@ -49,7 +50,8 @@ Mobile, multi-user, a hosted public website, street-level maps, routing or booki
 | Sun facts | Day length today, longest and shortest day, noon sun height |
 | Photos | 4 to 8 per place, with credits |
 | Compare | Two places side by side, climate curves overlaid |
-| Report | PDF and self-contained HTML |
+| Report | PDF through the browser's print dialog, and self-contained HTML |
+| Quality | High and low paint quality, chosen automatically, with a switch |
 
 ### Version 1.5 (the ideas that make it special)
 
@@ -154,7 +156,7 @@ Any input interrupts any animation. Respect the system Reduce Motion setting by 
 
 ## 5. Architecture
 
-**A local web app first, wrapped as a Mac app last.** This gives fast iteration and lets Claude Code check its own work in a browser.
+**A static site. Everything runs in the browser and no server is needed.** It is hosted on GitHub Pages under `/same-sun/`. Deploying always needs the owner's explicit go-ahead.
 
 | Layer | Choice | Why |
 |---|---|---|
@@ -162,11 +164,14 @@ Any input interrupts any animation. Respect the system Reduce Motion setting by 
 | 3D | three.js with React Three Fiber, **WebGL2 and GLSL** | The published painterly examples we can learn from use this |
 | Animation | GSAP for timelines, shader uniforms for paint | Interruptible sequences |
 | State | Zustand | Small |
-| Local server | Node with Fastify | Holds the cache, sends proper API headers, renders PDFs |
-| Storage | SQLite with an R-tree or latitude index | Places, cached responses, saved items |
+| Place and climate data | Compact static files, split by latitude and by name, loaded on demand | Works on any static host, keeps the first load small |
+| Live data | Open-Meteo and Wikimedia, called directly from the browser | No keys, no server |
+| Cache | Cache Storage and IndexedDB in the browser, through a service worker | Repeat visits and offline use |
+| Local tools | Node scripts and SQLite, at build time. A small Node server is optional, for local use only | Prepares the static files. The app must never depend on it |
 | Charts | Hand-built SVG | Must look painted, so no chart library |
-| PDF | Playwright printing an HTML report | One template for both formats |
-| Desktop | Tauri or Electron, decided in phase 6 | Not needed until the end. The Node server and PDF step make Electron simpler; Tauri is smaller |
+| PDF | The browser's print dialog, with a print stylesheet | One HTML template for both formats |
+| Hosting | GitHub Pages, built by a workflow that is started by hand | Data files are made during the build, so they stay out of git |
+| Desktop | Optional, decided in phase 6 | The site can already be installed from the browser |
 
 ### The watercolor renderer
 
@@ -179,7 +184,15 @@ Do **not** rely on a single full-screen filter over a normal globe. It will look
 5. **Line stroke.** A tube or ribbon slightly above the surface with a dry-brush texture and a 0 to 1 progress value.
 6. **Final pass.** Mild Kuwahara smoothing, screen-fixed paper grain, slight color bleed.
 
-**Performance target:** 60 fps on the laptop display, never below 30 fps on the 4K monitor. Kuwahara cost rises quickly with resolution, so cap pixel ratio and run it at reduced scale if needed. Include a hidden panel (press `D`) with frame rate and live shader controls.
+**Performance target:** 60 fps on the laptop display, never below 30 fps on the 4K monitor. Kuwahara cost rises quickly with resolution, so cap pixel ratio and run it at reduced scale if needed.
+
+**Quality modes.** High is the approved look. Low is for phones and older laptops: smaller textures, lower pixel ratio, fewer paint layers and no Kuwahara pass, aiming for 30 fps or better. The app picks one from the device, steps down if the frame rate will not hold, and lets the user choose. Low must still look painted.
+
+**First load.** Under 3 MB transferred before the globe has painted, fonts included. Finer textures, search files and place files come after that, only when needed. Measure it in every phase.
+
+**Paths.** Every asset and data path is relative to the site's base, so the app works at `/same-sun/` and at the root. Test the production build under `/same-sun/`.
+
+**Debug panel.** Include a hidden panel (press `D`) with frame rate and live shader controls.
 
 ### Folder layout
 
@@ -188,15 +201,14 @@ same-sun/
   README.md
   LICENSE          MIT, covers the code only
   CREDITS.md       data, fonts and their licenses
-  .env.example     contact info for API headers, no real values
   CLAUDE.md
   PLAN.md
   design/          approved mockups and paint recipe
   apps/web/        UI, scene, shaders
-  apps/server/     API adapters, cache, report rendering
-  packages/core/   pure logic: sun math, ranking, climate distance (fully tested)
+  apps/server/     optional local server over the same data, not used by the site
+  packages/core/   pure logic: sun math, search, ranking, climate distance (fully tested)
   data/raw/        downloads (git-ignored)
-  data/build/      processed textures and SQLite (git-ignored)
+  data/build/      processed textures, SQLite and static data files (git-ignored)
   scripts/         repeatable data preparation
 ```
 
@@ -204,7 +216,7 @@ same-sun/
 
 Principle: **bundle what never changes, fetch only what is live, cache everything.**
 
-### Bundled (works offline)
+### Bundled (static files, made by `npm run setup`)
 
 | Need | Source | Notes |
 |---|---|---|
@@ -215,21 +227,23 @@ Principle: **bundle what never changes, fetch only what is live, cache everythin
 | Monthly temperature and rain | Climate archives published with the same Beck et al. dataset | Use a coarse version. Precompute 24 numbers per place |
 | Sun math | Calculated in code | Use a tested library or standard NOAA formulas |
 
+**File layout.** The well-known places (`cities15000` and natural features) form one compact search file, loaded when the user reaches for the search field. Smaller towns are split into files by the first letters of their name. Full place records with climate are split by latitude, so a band needs only the few files it touches.
+
 Bundling the monthly climate matters: the climate twin feature compares hundreds of places at once, which would be slow and wasteful through a web API.
 
 ### Live
 
 | Need | Source | Constraints |
 |---|---|---|
-| Weather | Open-Meteo | No key. Free tier is **non-commercial**, up to 10,000 calls a day |
+| Weather | Open-Meteo | No key. Free tier is **non-commercial**, up to 10,000 calls a day. Called from the browser |
 | City search fallback | Open-Meteo geocoding | Local GeoNames search goes first |
 | Landmark search | Wikipedia search with coordinates | Debounce typing |
 | Descriptions | Wikipedia summaries | CC BY-SA, link back |
 | Photos | Wikimedia Commons, by article and by nearby coordinates | Store author, license and link with **every** photo |
 
-**Wikimedia:** global rate limits took effect during 2026. Send a descriptive User-Agent with contact info from the local server, run requests in series or small batches, honor retry headers, and cache. Read the current "Wikimedia APIs/Rate limits" page before writing the adapter.
+**Wikimedia:** global rate limits took effect during 2026. Browsers cannot set `User-Agent`, so send Wikimedia's `Api-User-Agent` header with the app name and the repo URL as contact, never an email. Run requests in series or small batches, honor retry headers, and cache. Read the current "Wikimedia APIs/Rate limits" page before writing the adapter.
 
-Cache lifetimes: weather 30 minutes, descriptions and photo lists 30 days, image files until cleared.
+Cache lifetimes, in the browser: weather 30 minutes, descriptions and photo lists 30 days, image files until cleared.
 
 ### Choosing latitude neighbors (do not skip this)
 
@@ -259,7 +273,9 @@ Also test: Quito (near the equator, where the mirror line almost overlaps), Long
 
 - **Code is MIT. Data is not.** Each source keeps its own license, listed in `CREDITS.md` and on an in-app credits page.
 - **Do not commit datasets, cached photos or generated reports.** One command, `npm run setup`, downloads and prepares everything for anyone who clones the repo.
-- **Contact info for API headers comes from `.env`**, never from code. Each person running the app supplies their own.
+- **Contact info for API headers is the repo URL.** Never an email address or a name.
+- **The deployed site redistributes processed data,** so the in-app credits page must be there before the first deploy.
+- **Do not deploy without asking.** No workflow may run on push.
 - **Commit with the personal GitHub identity**, set for this repo only, using GitHub's no-reply email address. Check this before the first commit, since author details stay in git history.
 - Screenshots in the README should show the globe and paint, or photos whose license and credit are stated beside them.
 
@@ -286,22 +302,24 @@ Each phase ends with something to look at. Stop for review after phases 0, 2 and
 
 **Phase 1: Data foundation.** Preparation scripts, SQLite, search, neighbor selection, sun math, climate distance. *Done when:* the known answers in section 6 pass as automated tests.
 
-**Phase 2: The core loop.** Search, fly, bloom, stroke, neighbors, place page with climate and sun facts. *Done when:* typing "Gainesville" and picking Florida leads to Lhasa in under 10 seconds, with no instructions.
+**Phase 2: The core loop.** Search, fly, bloom, stroke, neighbors, place page with climate and sun facts. Runs from static files alone, under `/same-sun/`, with both quality modes. *Done when:* typing "Gainesville" and picking Florida leads to Lhasa in under 10 seconds, with no instructions, and the first load meets its budget.
 
-**Phase 3: Live content.** Weather, descriptions, photos with credits, caching, offline behavior. *Done when:* pulling the network cable degrades the app gracefully and never leaves a blank panel.
+**Phase 3: Live content.** Weather, descriptions, photos with credits, all called from the browser. Browser caching, a service worker, offline behavior, credits page. *Done when:* pulling the network cable degrades the app gracefully and never leaves a blank panel.
 
-**Phase 4: Compare and report.** Side-by-side view, PDF and HTML. *Done when:* the PDF is something you would hand to a friend.
+**Phase 4: Compare and report.** Side-by-side view, print stylesheet for PDF, downloadable HTML. *Done when:* the PDF is something you would hand to a friend.
 
 **Phase 5: The special features.** Four relatives, twin and stranger, year dial, then walk the line.
 
-**Phase 6: Polish and package.** README with a short screen recording and setup steps, a test of `npm run setup` from a fresh clone, desktop wrapper, app icon, keyboard control, Reduce Motion, contrast check, performance on 4K.
+**Phase 6: Polish and package.** README with a short screen recording and setup steps, a test of `npm run setup` from a fresh clone, a hand-started GitHub Pages workflow, app icon, keyboard control, Reduce Motion, contrast check, performance on 4K.
 
 ## 9. Risks
 
 | Risk | Response |
 |---|---|
 | Watercolor looks like a cheap filter | Phase 0 comes first; paint in the materials |
-| Paint effects are slow at 4K | Reduced-scale passes, capped pixel ratio, quality setting |
+| Paint effects are slow at 4K or on phones | Reduced-scale passes, capped pixel ratio, low quality mode |
+| The site is slow to open | First load budget, files split and loaded on demand |
+| Browser storage is cleared or full | Treat the cache as a bonus, never as the only copy |
 | Photos are irrelevant or ugly | Prefer the article's lead image; filter out maps, flags, logos and tiny files; allow hiding one |
 | Beautiful but hard to read | Text sits outside the paint effects; minimum 4.5:1 contrast |
 | Too many features | Phases 0 to 4 are a complete app on their own |
@@ -317,7 +335,8 @@ Copy these into `CLAUDE.md`.
 - All logic in `packages/core` has unit tests. Shaders are judged by screenshot.
 - Read the current official documentation before writing each API adapter.
 - This repo is public. No keys, personal details, datasets or cached photos in git. Follow the public repo rules in section 6.
-- Do not push or make the repo public without asking.
+- Do not push, deploy or make the repo public without asking.
+- The app must run fully in the browser. Never make it depend on the Node server.
 - Make small choices yourself and record them in `DECISIONS.md`. Ask before changing the stack, the art direction or a phase's scope.
 - Units: Fahrenheit and miles by default, with a metric switch.
 - Avoid em-dashes and generic AI phrasing in interface and report text.

@@ -29,3 +29,14 @@ Small choices made while building, newest phase last.
 - **Lakes, ranges and deserts come from Natural Earth and work offline.** Built landmarks such as the Machu Picchu ruins need Wikipedia (Phase 3). Until then that search finds the town below the ruins.
 - **Sun math uses the NOAA formulas directly.** Day length takes only latitude and date, on purpose.
 - **SQLite and the test runner are the ones built into Node 24+,** so there is nothing native to compile.
+
+## Static site (Dec 22, 2026)
+
+The owner chose GitHub Pages hosting. This replaces the local server in the original plan.
+
+- **No server at run time.** The browser loads static data files and calls Open-Meteo and Wikimedia itself. Search, neighbor selection and sun math run in the page, from `packages/core`.
+- **SQLite stays as a build tool.** `npm run setup` still builds `places.db`, then writes the static files from it. The Node server is optional and local.
+- **Data files are still not committed.** The site's build makes them, so git holds code only. The deployed site does redistribute them, which CC BY allows with credit.
+- **Contact for API headers is the repo URL,** `https://github.com/epoirier-atmo/same-sun`, through `Api-User-Agent`. This replaces the `.env` contact setting, so `.env` is gone.
+- **PDFs come from the print dialog.** The browser adds its own margins and headers unless the user turns them off, so the print stylesheet has to look right either way.
+- **Deploying is started by hand,** and only after the owner says so. No workflow exists yet.

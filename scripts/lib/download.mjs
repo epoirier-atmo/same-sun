@@ -8,8 +8,7 @@ export const raw = join(root, 'data/raw')
 export const out = join(root, 'data/build')
 mkdirSync(raw, { recursive: true })
 mkdirSync(out, { recursive: true })
-if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'))
-const headers = { 'User-Agent': `same-sun/0.0 (hobby project${process.env.CONTACT ? `; ${process.env.CONTACT}` : ''})` }
+const headers = { 'User-Agent': 'same-sun/0.0 (https://github.com/epoirier-atmo/same-sun)' }
 
 /** Public data servers have busy spells, so wait and try again before giving up. */
 async function get(url, range) {
