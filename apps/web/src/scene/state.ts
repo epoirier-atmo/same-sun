@@ -85,3 +85,5 @@ export const useUI = create<UI>((set) => ({
 
 /** ?still=a or ?still=c frames the globe like the matching design image. */
 export const still = query.get('still')
+// The design images show Gainesville, so the frames compared with them do too.
+if (still) scene.dots = [{ id: 4156404, name: 'Gainesville', lat: 29.65, lon: -82.32, size: 0.8, open: 0, kind: 'home' }]
