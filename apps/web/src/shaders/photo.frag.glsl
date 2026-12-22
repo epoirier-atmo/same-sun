@@ -1,20 +1,22 @@
 uniform sampler2D uPhoto, uPainted, uPaper;
 uniform vec2 uInvScreen, uSize, uOrigin; // photo size and lower left corner, px
-uniform float uPaperScale, uTooth, uSketch, uWash, uFocus, uWet, uFadeIn, uEdge, uSeed;
+uniform float uPaperScale, uTooth, uSketch, uWash, uFocus, uWet, uFadeIn, uEdge, uSeed, uTorn, uRun;
 out vec4 outColor;
 void main() {
-  // Paint units here: the photo is 1000 wide.
-  float k = 1000.0 / uSize.x;
+  // Paint units here: a landscape photo is 1000 wide. Tall ones beside it get
+  // brush marks and torn edges of the same size.
+  float k = 1000.0 / max(uSize.x, uSize.y * 1.45);
   vec2 p = (gl_FragCoord.xy - uOrigin) * k;
-  vec2 size = vec2(1000.0, uSize.y * k);
+  vec2 size = uSize * k;
   vec2 uv = p / size;
   vec3 P = vec3(p, uSeed * 512.0);
   vec2 c = p - size * 0.5;
 
   vec2 b = abs(c) - size * 0.5;
   float box = -(length(max(b, 0.0)) + min(max(b.x, b.y), 0.0)); // positive inside
-  float torn = (fbm(P, 60.0, 1.0) - 0.5) * 24.0 + (fbm(P, 13.0, 2.0) - 0.5) * 9.0 - 9.0;
+  float torn = ((fbm(P, 60.0, 1.0) - 0.5) * 24.0 + (fbm(P, 13.0, 2.0) - 0.5) * 9.0 - 9.0) * uTorn;
   float spill = (fbm(P, 130.0, 3.0) - 0.36) * 150.0 + (fbm(P, 26.0, 4.0) - 0.5) * 34.0;
+  spill *= uRun;
   float frame = box + mix(torn, spill, uWet);
 
   float dist = length(c * vec2(1.0, 1.25));
@@ -58,5 +60,5 @@ void main() {
   vec3 ink = PAPER * exp(-INK * 0.75);
   float all = max(a, inkA);
   col = mix(ink, col, a / max(all, 1e-4));
-  outColor = vec4(col, all) * vec4(1.0, 1.0, 1.0, uFadeIn);
+  outColor = vec4(col, 1.0) * all * uFadeIn; // premultiplied, for the page behind it
 }

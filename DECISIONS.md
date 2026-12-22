@@ -53,3 +53,20 @@ The owner chose GitHub Pages hosting. This replaces the local server in the orig
 - **"Lhasa, Tibet"** follows the approved mockup. The place page says "Tibet, China", as in GeoNames. Lists use states for the US, Canada and Australia, and countries elsewhere.
 - **Left out until they work:** the "Walk the line" and "Make a report" buttons, photos, and the live day and night edge, which moves to Phase 5 with the year dial.
 - **The address bar holds the place,** so links can be shared and the back button works.
+
+## Phase 3
+
+- **Real climate colors are the default for the land,** chosen by the owner from the side-by-side. They come from the 1991 to 2020 Köppen classes, so green and ochre now mean something. The climate map loads with the other two, which adds about 85 KB.
+- **Settings, Advanced holds the 15 style sliders** from the Phase 0 debug panel. Changes are kept in the browser. Only what differs from the defaults is saved.
+- **The neighbor order stays as it was approved.** The plan's 15% score for a good article and photos would need a lookup for every candidate and would reshuffle the list after it appears.
+- **A wrong description is worse than none.** A Wikipedia article is used only if its own coordinates are close to ours: 15 miles for towns, more for lakes and deserts. Articles without coordinates are never used.
+- **Photos come from the article first,** in reading order with the lead image first, then from within 5 km. Dropped: maps, flags, logos, satellite images, small files, extreme shapes, anything without a free license, and anything without a name to credit where the license asks for one. At most two by one photographer when there is a choice.
+- **The page shows three photos, like the mockup.** Selecting one opens it large, with all of them, the full credit and a way to hide it.
+- **Each photo has its own small canvas on the page,** painted by one hidden WebGL canvas. They scroll and clip with the text and will print in Phase 4. Photos in the globe's canvas could do none of that.
+- **Order on the place page follows the mockup:** photos, facts, charts. The description and the forecast come after them.
+- **Landmarks come from Wikipedia as you type,** after a pause of a third of a second and only from three letters up. They have no climate record of their own, so their page shows the nearest town's year and says so.
+- **The page keeps weather for 30 minutes and text and photo lists for 30 days,** and photos until cleared, up to 400. Without a connection older answers are shown, and a forecast says how old it is. After a day it is not shown at all.
+- **The service worker only keeps the app and the map data already used.** Its version covers code and data together, so the two cannot drift apart. It does not run while developing.
+- **Wikimedia requests go one at a time.** Waiting times it asks for are honored, and after two refusals the app stops asking until the time is up.
+- **Puyang in Zhejiang has no listed population.** GeoNames gives it the 3.59 million people of Puyang in Henan. Fixed by hand in `scripts/places.mjs`.
+- **The Phase 0 sample photo no longer ships with the site.** It is used only to compare with `design/7-how-paint-moves.jpg`.

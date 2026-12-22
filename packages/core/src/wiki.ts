@@ -82,8 +82,11 @@ const ENTITY: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', 
 export const textOf = (html: string) => html.replace(/<(\w+)[^>]*display:\s*none[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, ' ')
   .replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (m, d, x, n) => (d ? String.fromCodePoint(Math.min(+d, 0x10ffff)) : x ? String.fromCodePoint(Math.min(parseInt(x, 16), 0x10ffff)) : (ENTITY[n] ?? m))).replace(/\s+/g, ' ').trim()
 
+/** The name alone, without wiki prefixes or upload remarks. */
+const tidyName = (s: string) => s.replace(/^(?:[a-z-]{2,8}:)?(?:user|benutzer|utilisateur|usuario)\s*:\s*/i, '').replace(/\s*\((?:original|talk)\b.*$/i, '')
+
 // Words are matched whole, so "Mapo Bridge" and "Flagstaff" are safe.
-const NOT_A_VIEW = /\b(maps?|flags?|logo|seal|coat of arms|crest|emblem|diagram|chart|graph|locator|satellite|landsat|modis|nasa|sentinel|real color|iss\d*|from space|portrait|signature|stamp|banknote|coins?|poster|cover|manuscript|document|screenshot|mugshot|headshot|mapillary|floor ?plan|site plan|x-ray|specimen|newspaper|passport)\b/i
+const NOT_A_VIEW = /\b(maps?|cartes?|karte|mapa|plan de|archives nationales|flags?|logo|seal|coat of arms|crest|emblem|diagram|chart|graph|locator|satellite|landsat|modis|nasa|sentinel|real color|iss\d*|from space|portrait|signature|stamp|banknote|coins?|poster|cover|manuscript|document|screenshot|mugshot|headshot|mapillary|floor ?plan|site plan|x-ray|specimen|newspaper|passport)\b/i
 const OPEN = /^(cc[ -]?by|cc0|cc[ -]?pd|public domain|pd\b|no restrictions|attribution\b|copyrighted free use|gfdl|gnu free|fal\b|free art|ogl|open government|kogl)/i
 
 interface RawFile { title: string; index?: number; missing?: boolean; imageinfo?: { width: number; height: number; mime: string; thumburl?: string; thumbwidth?: number; thumbheight?: number; descriptionurl: string; extmetadata?: Record<string, { value: unknown }> }[] }
@@ -101,7 +104,8 @@ export function readPhotos(json: unknown, order: string[] = []): Photo[] {
     const title = name(f.title).replace(/\.\w+$/, ''), caption = meta('ImageDescription')
     if (NOT_A_VIEW.test(title.replaceAll('_', ' ')) || NOT_A_VIEW.test(caption.slice(0, 80))) return []
     const license = meta('LicenseShortName'), free = /^(cc0|public domain|pd\b|no restrictions)/i.test(license)
-    const author = (meta('Artist').replace(/^User:/i, '') || meta('Attribution')).slice(0, 80)
+    const author = (tidyName(meta('Artist')) || meta('Attribution')).slice(0, 80)
+    if (/\b(iss|nasa|esa|copernicus|landsat)\b/i.test(author)) return []
     // No license, or nobody to name where the license asks for it: do not show it.
     if (!OPEN.test(license) || (!author && !free)) return []
     return [{ title, page, src, width: i.thumbwidth ?? i.width, height: i.thumbheight ?? i.height, author: author || 'Unknown author', license, licenseUrl: web(meta('LicenseUrl')), caption: caption ? (caption.length > 140 ? `${caption.slice(0, 137).trimEnd()}...` : caption) : null }]

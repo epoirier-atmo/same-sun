@@ -58,6 +58,10 @@ describe('photos', () => {
     const [p] = readPhotos(answer(file('Lake.jpg')))
     assert.equal(p.author, 'Ana & Li'); assert.equal(p.license, 'CC BY-SA 4.0'); assert.match(p.licenseUrl!, /by-sa/); assert.match(p.page, /commons/)
   })
+  test('names lose wiki prefixes and remarks', () => {
+    assert.equal(readPhotos(answer(file('F.jpg', { Artist: 'en:User:Amir (original: I created this work entirely by myself.)' })))[0].author, 'Amir')
+    assert.equal(readPhotos(answer(file('G.jpg', { Artist: 'Luca Galuzzi (Lucag)' })))[0].author, 'Luca Galuzzi (Lucag)')
+  })
   test('no photo without a license, or without a name the license asks for', () => {
     assert.deepEqual(kept(file('A.jpg', { LicenseShortName: '' }), file('B.jpg', { LicenseShortName: 'Fair use' }), file('C.jpg', { Artist: '' })), [])
     assert.equal(readPhotos(answer(file('D.jpg', { Artist: '', LicenseShortName: 'Public domain' })))[0].author, 'Unknown author')
@@ -65,6 +69,7 @@ describe('photos', () => {
   test('maps, flags, satellites, tiny files and strips are left out', () => {
     assert.deepEqual(kept(file('Map of Lhasa.jpg'), file('Flag of Fiji.jpg'), file('Sahara_real_color.jpg'), file('Tiny.jpg', {}, { width: 400, height: 300 }), file('Strip.jpg', {}, { width: 9000, height: 900 }), file('Mapo Bridge.jpg'), file('Flagstaff street.jpg')), ['Mapo Bridge', 'Flagstaff street'])
   })
+  test('views from orbit and old maps are left out', () => assert.deepEqual(kept(file('Circles in Thin Ice.jpg', { Artist: 'Image provided by the ISS Crew' }), file('Archives nationales - Louisiane - 1724.jpg'), file('Missouri river.jpg', { Artist: 'Vanessa' })), ['Missouri river']))
   test('links that are not web links are dropped', () => assert.equal(readPhotos(answer(file('E.jpg', { LicenseUrl: 'javascript:alert(1)' })))[0].licenseUrl, null))
   test('order follows the article, lead image first', () => {
     const order = readArticleImages({ parse: { images: ['B.jpg', 'icon.svg', 'A_1.JPG'] } }, 'Lead_photo.jpg')

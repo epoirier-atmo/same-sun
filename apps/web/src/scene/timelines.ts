@@ -7,13 +7,12 @@ const GLOBE = { pencil: 0, reveal: 0, wet: 1 }
 const GLOBE_DONE = { pencil: 1, reveal: 1, wet: 0 }
 const LINE = { stroke: 0, mirror: 0, bloom: 0 }
 const LINE_DONE = { stroke: 1, mirror: 1, bloom: 1 }
-const PHOTO = { sketch: 0, wash: 0, focus: 0, photoWet: 1, photoFade: 1 }
-const PHOTO_DONE = { sketch: 1, wash: 1, focus: 1, photoWet: 0, photoFade: 1 }
 
 // Separate timelines, so one can be interrupted without upsetting the others.
-const running: Partial<Record<'wash' | 'line' | 'camera' | 'frame' | 'photo', gsap.core.Timeline>> = {}
+const running: Partial<Record<'wash' | 'line' | 'camera' | 'frame', gsap.core.Timeline>> = {}
 function fresh(name: keyof typeof running) { running[name]?.kill(); return (running[name] = gsap.timeline()) }
-const freshPhoto = () => fresh('photo')
+/** Photos on the page add theirs here, so input can hurry them too. */
+export const extra = new Set<gsap.core.Timeline>()
 
 /** Pencil, first drop, wet and running, dry. */
 export function paintGlobe() {
@@ -107,29 +106,11 @@ export function backToOpening() {
   fresh('line').to(paint, { ink: 0, duration: 0.35 }).call(() => { Object.assign(paint, LINE); scene.dots = [] })
 }
 
-export function photoIn() {
-  const t = freshPhoto()
-  if (calm()) { Object.assign(paint, PHOTO_DONE, { photoFade: 0 }); return t.to(paint, { photoFade: 1, duration: 0.3 }) }
-  Object.assign(paint, PHOTO)
-  return t
-    .to(paint, { sketch: 1, duration: 0.3, ease: 'none' })
-    .to(paint, { wash: 1, duration: 0.75, ease: 'power1.in' }, 0.08)
-    .to(paint, { focus: 1, duration: 0.7, ease: 'power1.in' }, 0.45)
-    .to(paint, { photoWet: 0, duration: 0.4, ease: 'power2.inOut' }, 0.85)
-}
-export function photoOut() {
-  const t = freshPhoto()
-  if (calm()) return t.to(paint, { photoFade: 0, duration: 0.3 })
-  return t
-    .to(paint, { focus: 0, photoWet: 1, duration: 0.25, ease: 'power1.out' })
-    .to(paint, { wash: 0, duration: 0.3, ease: 'power1.out' }, 0.15)
-    .to(paint, { sketch: 0, duration: 0.15 }, 0.35)
-}
-
 /** Any input hurries the paint along to its finished state. */
 export function hurry() {
-  const speed = { wash: 7, line: 5, camera: 5, frame: 3, photo: 3 }
+  const speed = { wash: 7, line: 5, camera: 5, frame: 3 }
   for (const [name, t] of Object.entries(running)) if (t.isActive()) t.timeScale(speed[name as keyof typeof speed])
+  for (const t of extra) if (t.isActive()) t.timeScale(3); else if (t.progress() === 1) extra.delete(t)
 }
 /** The hand takes over the globe. The paint finishes on its own. */
 export function letGo() { hurry(); running.camera?.kill() }
@@ -141,11 +122,4 @@ export const GLOBE_STAGES: Partial<Paint>[] = [
   { ...GLOBE, ...LINE, pencil: 1, reveal: 1 },
   { ...GLOBE_DONE, ...LINE_DONE },
 ]
-export const PHOTO_STAGES: Partial<Paint>[] = [
-  { ...PHOTO, sketch: 1, wash: 0.42 },
-  { ...PHOTO, sketch: 1, wash: 0.8 },
-  { ...PHOTO, sketch: 1, wash: 1, focus: 0.6 },
-  PHOTO_DONE,
-]
 export function holdGlobe(i: number) { fresh('wash'); fresh('line'); paint.ink = 1; Object.assign(paint, GLOBE_STAGES[i]) }
-export function holdPhoto(i: number) { freshPhoto(); Object.assign(paint, PHOTO_STAGES[i]) }

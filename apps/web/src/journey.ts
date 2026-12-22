@@ -1,5 +1,6 @@
-import { climateDistance, formatLat, formatLon, miles, openAtlas, type Place, type PlaceName, type Point, WIDEN } from '@same-sun/core'
+import { climateDistance, formatLat, formatLon, miles, openAtlas, type Place, type PlaceName, type Point, WIDEN, WIKI_ID } from '@same-sun/core'
 import { create } from 'zustand'
+import { getArticle } from './live'
 import { asset, type Dot, scene } from './scene/state'
 import { arrive, backToLine, backToOpening, visit } from './scene/timelines'
 
@@ -9,7 +10,7 @@ export const atlas = openAtlas(async (name) => {
   return r.json()
 })
 
-/** A place, or a bare point on the map with what is known about it. */
+/** A place, or a bare point on the map with what is known about it. Landmarks are points with a name. */
 export interface Spot extends Place {
   bare?: { sea: string | null; near: { place: Place; miles: number } | null }
 }
@@ -89,8 +90,14 @@ function address() {
 }
 
 let request = 0
-async function find(p: Point & { id: number }): Promise<Spot> {
+async function find(p: Point & { id: number; name?: string }): Promise<Spot> {
   if (!p.id) return barePoint(p)
+  if (p.id >= WIKI_ID) {
+    const at = { lat: p.lat, lon: p.lon }
+    const [spot, name] = await Promise.all([barePoint(at), p.name ?? getArticle({ ...at, id: p.id, name: '', kind: 'Landmark', country: '', countryName: null, admin: null }).then((a) => a?.title, () => undefined)])
+    // Without a connection a shared landmark is still a point on the map.
+    return { ...spot, id: p.id, ...(name && { name, kind: 'Landmark' }) }
+  }
   const found = await atlas.get(p)
   if (!found) throw new Error('unknown place')
   return found
@@ -100,7 +107,7 @@ async function find(p: Point & { id: number }): Promise<Spot> {
 export async function choose(p: PlaceName | Point) {
   const mine = ++request
   try {
-    const origin = await find({ id: 'id' in p ? p.id : 0, lat: p.lat, lon: p.lon })
+    const origin = await find('id' in p ? { id: p.id, lat: p.lat, lon: p.lon, name: p.name } : { id: 0, lat: p.lat, lon: p.lon })
     if (mine !== request) return
     set({ view: 'line', origin, focus: null, line: [], mirror: [], all: null, halfWidth: LINE_WIDTH, used: LINE_WIDTH, widened: false, error: null })
     placeDots()
@@ -152,7 +159,7 @@ export async function follow() {
   if (!home) { if (get().origin) startOver(); return }
   const { origin } = get()
   const same = origin && (home.id ? origin.id === home.id : origin.lat === home.lat && origin.lon === home.lon)
-  if (!same) { const hash = location.hash; await choose({ ...home } as PlaceName); if (closer) history.replaceState(null, '', hash) }
+  if (!same) { const hash = location.hash; await choose(home as PlaceName); if (closer) history.replaceState(null, '', hash) }
   if (closer) { try { const p = await find(closer); open(p) } catch { set({ error: NO_DATA }) } }
   else if (same) showLine()
 }

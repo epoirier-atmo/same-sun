@@ -42,9 +42,10 @@ export function YearChart({ climate, color }: { climate: Climate; color: string 
   // A flat year should look flat, and a dry one dry.
   const span = Math.max(hi - lo, 12), mid = (hi + lo) / 2
   const y = (t: number) => 78 - ((t - mid) / span) * 92
-  const top = Math.max(wet, 60), h = (r: number) => (r / top) * 78
   const near = (i: number) => (i < 2 ? 'start' : i > 9 ? 'end' : 'middle')
   const flat = hi - lo < 1.5
+  // Shorter bars where the coldest month is also a wet one, so their labels keep apart.
+  const top = Math.max(wet, 60), tall = !flat && Math.abs(iLo - iWet) <= 3 ? 58 : 78, h = (r: number) => (r / top) * tall
   return (
     <figure>
       <svg viewBox="0 -14 480 299" role="img" aria-label={`Average temperature from ${u.temp(lo)} in ${MONTHS[iLo]} to ${u.temp(hi)} in ${MONTHS[iHi]}. Wettest month: ${MONTHS[iWet]}, ${u.rain(wet)}.`} onMouseLeave={() => setM(null)}>

@@ -2,7 +2,7 @@
 
 Two places on the same latitude share the same day length and noon sun on every date of the year, and little else. Same Sun is a watercolor globe for exploring that.
 
-It is a hobby project and a static site: everything runs in the browser, with no server, account or tracking. Phases 0 to 2 of [PLAN.md](PLAN.md) are done: search for a place, watch its latitude get painted around the globe, and meet the places that share it. Photos, descriptions and weather come next.
+It is a hobby project and a static site: everything runs in the browser, with no server, account or tracking. Phases 0 to 3 of [PLAN.md](PLAN.md) are done: search for a place or a landmark, watch its latitude get painted around the globe, and meet the places that share it, with their climate, sun, weather, photos and a short description. Places you have opened also work without a connection. Comparing places and making a report come next.
 
 ## Run it
 

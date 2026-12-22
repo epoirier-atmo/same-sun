@@ -6,6 +6,7 @@ import { paint, still, useUI } from './scene/state'
 import { hurry, paintGlobe } from './scene/timelines'
 import { PaintFilters } from './ui/Charts'
 import { DebugPanel } from './ui/DebugPanel'
+import { Photo } from './ui/Photo'
 import { Labels } from './ui/Labels'
 import { Line } from './ui/Line'
 import { PlacePage } from './ui/PlacePage'
@@ -41,6 +42,7 @@ export function App() {
       <Canvas className="sheet" flat linear dpr={quality === 'low' ? [1, 1.25] : [1, 2]} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }} resize={{ debounce: 0 }}>
         <Globe onReady={ready} />
       </Canvas>
+      {import.meta.env.DEV && still === 'photo' && <div className="sample"><Photo seed={1} onFail={() => console.error('Run npm run setup for the sample photo')} photo={{ src: __SAMPLE__, title: 'Sample', page: '', width: 1024, height: 683, author: 'danielbuechele', license: 'CC BY 2.0', licenseUrl: null, caption: null }} /></div>}
       {!still && <>
         <PaintFilters />
         <Labels />

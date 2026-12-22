@@ -1,10 +1,14 @@
+import { forgetSaved } from '../live'
+import { useState } from 'react'
+import { Credits } from './Credits'
 import { KNOBS, remember, STYLE, useUI } from '../scene/state'
 
 export function Settings() {
   const { metric, quality, knobs, set, reset } = useUI()
   const units = (m: boolean) => { useUI.setState({ metric: m }); remember('units', m ? 'metric' : 'us') }
   const paint = (q: typeof quality) => { useUI.setState({ quality: q, qualityChosen: true }); useUI.getState().set('scale', 1); remember('quality', q) }
-  return (
+  const [credits, setCredits] = useState(false), [cleared, setCleared] = useState(false)
+  return <>
     <details className="settings">
       <summary>Settings</summary>
       <div>
@@ -25,7 +29,10 @@ export function Settings() {
           })}
           <button className="link" onClick={reset}>Back to the original look</button>
         </details>
+        <button className="link" onClick={() => void forgetSaved().then(() => setCleared(true))}>{cleared ? 'Cleared' : 'Clear saved photos and weather'}</button>
+        <button className="link" onClick={() => setCredits(true)}>Credits and sources</button>
       </div>
     </details>
-  )
+    {credits && <Credits onClose={() => setCredits(false)} />}
+  </>
 }

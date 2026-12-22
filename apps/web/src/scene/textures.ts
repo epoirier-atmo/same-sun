@@ -1,5 +1,8 @@
 import * as THREE from 'three'
 
+/** Made once and shared by the globe and the photos. */
+function once<T>(make: () => T) { let made: T | undefined; return () => (made ??= make()) }
+
 function mulberry(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0
@@ -15,7 +18,8 @@ const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
  * Cubic B-spline between lattice points, because washes need round lobes and
  * plain value noise gives square ones.
  */
-export function noiseVolume(N = 128) {
+export const noiseVolume = once(makeNoiseVolume)
+function makeNoiseVolume(N = 128) {
   const out = new Uint16Array(N * N * N * 2)
   const upsample = (src: Float32Array, C: number, a: number, b: number) => {
     // Lengthens the last axis from C to N and rotates it to the front.
@@ -61,7 +65,8 @@ export function noiseVolume(N = 128) {
 }
 
 /** Cold-press paper. R: tooth height. G: relief across. B: relief on the diagonal. */
-export function paperTexture(N = 1024) {
+export const paperTexture = once(makePaperTexture)
+function makePaperTexture(N = 1024) {
   const h = new Float32Array(N * N)
   const layer = (cells: number, amp: number, seed: number) => {
     const rnd = mulberry(seed)

@@ -3,7 +3,6 @@ import { create } from 'zustand'
 /** Where the paint is right now. GSAP writes to it, the render loop reads it. */
 export const paint = {
   pencil: 0, reveal: 0, wet: 1, stroke: 0, mirror: 0, bloom: 0, ink: 0,
-  sketch: 0, wash: 0, focus: 0, photoWet: 1, photoFade: 1,
   lat: 17.7, lon: -73, zoom: 1,
   /** Which framing the globe is in. The three always add up to 1. */
   opening: 1, line: 0, place: 0,
@@ -16,8 +15,8 @@ export type Paint = typeof paint
 export interface Dot { id: number; name: string; lat: number; lon: number; size: number; open: number; kind: 'home' | 'line' | 'mirror' }
 export const scene: { dots: Dot[]; focus: number | null } = { dots: [], focus: null }
 
-/** Works at the root and under /same-sun/ alike. */
-export const asset = (name: string) => `${import.meta.env.BASE_URL}${name}`
+/** Works at the root and under /same-sun/ alike. The version keeps saved files in step with the code. */
+export const asset = (name: string) => `${import.meta.env.BASE_URL}${name}${__VERSION__ && `?v=${__VERSION__}`}`
 
 /** Everything the debug panel can change. [default, min, max, step, label] */
 export const KNOBS = {
@@ -50,7 +49,7 @@ function guessQuality(): Quality {
   const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900
   return phone || (nav.deviceMemory ?? 8) < 8 || (nav.hardwareConcurrency ?? 8) <= 4 ? 'low' : 'high'
 }
-const recall = (k: string) => { try { return localStorage.getItem(`same-sun.${k}`) } catch { return null } }
+export const recall = (k: string) => { try { return localStorage.getItem(`same-sun.${k}`) } catch { return null } }
 export const remember = (k: string, v: string) => { try { localStorage.setItem(`same-sun.${k}`, v) } catch { /* private window: forget it */ } }
 
 interface UI {

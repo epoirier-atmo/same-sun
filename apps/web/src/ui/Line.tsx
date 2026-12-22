@@ -50,7 +50,7 @@ export function Line() {
   const [everyone, setEveryone] = useState(false)
   if (!origin) return null
   const nations = new Set(all?.map((p) => p.country)).size
-  const where = origin.bare ? 'This point' : `${origin.name}${regionOf(origin) && regionOf(origin) !== origin.name && origin.country ? `, ${regionOf(origin)}` : ''}`
+  const where = !origin.id ? 'This point' : `${origin.name}${regionOf(origin) && regionOf(origin) !== origin.name && origin.country ? `, ${regionOf(origin)}` : ''}`
   const n = all?.length ?? 0
   const crowd = `${n.toLocaleString('en-US')} ${n === 1 ? 'city or town' : 'cities and towns'} in ${nations} ${nations === 1 ? 'country' : 'countries'}`
   const name = <button className="inline" title="Read about it" onClick={() => open(origin)}>{where}</button>

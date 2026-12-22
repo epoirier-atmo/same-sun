@@ -220,4 +220,4 @@ const byte = (v) => Math.round(clamp(v) * 255)
   }
   await saveMap('climate', px, W, H, 1800, 900)
 }
-await sharp(join(raw, 'sample-photo.jpg')).jpeg({ quality: 92 }).toFile(join(out, 'sample-photo.jpg'))
+await sharp(join(raw, 'sample-photo.jpg')).jpeg({ quality: 92 }).toFile(join(out, '..', 'sample-photo.jpg')) // only for comparing with design/7

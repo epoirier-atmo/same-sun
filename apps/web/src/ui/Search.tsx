@@ -1,9 +1,10 @@
-import { formatLat, formatLon, type PlaceName, type Point, regionOf } from '@same-sun/core'
+import { formatLat, formatLon, mergeLandmarks, type PlaceName, type Point, regionOf, WIKI_ID } from '@same-sun/core'
 import { useEffect, useId, useRef, useState } from 'react'
 import { atlas, choose, useJourney } from '../journey'
+import { getLandmarks } from '../live'
 
 const TRY = ['Machu Picchu', 'Lake Baikal', '29.65, -82.32']
-interface Found { text: string; point: Point | null; places: PlaceName[]; failed?: boolean }
+interface Found { text: string; point: Point | null; places: PlaceName[]; failed?: boolean; /** Wikipedia could not be asked. */ partly?: boolean; asking?: boolean }
 
 export function Search() {
   const { view, origin } = useJourney()
@@ -17,12 +18,28 @@ export function Search() {
   useEffect(() => { setText(origin ? [origin.name, origin.country && regionOf(origin)].filter((v, i, a) => v && a.indexOf(v) === i).join(', ') : ''); setShown(false) }, [origin])
   useEffect(() => {
     if (!shown || !text.trim()) { setFound(null); return }
+    const stop = new AbortController()
     let stale = false
     atlas.search(text).then(
-      (r) => { if (!stale) { setFound({ text, ...r }); setAt(0) } },
+      (r) => {
+        if (stale) return
+        const ask = !r.point && text.trim().length > 2
+        setFound({ text, ...r, asking: ask }); setAt(0)
+        if (ask) timer = setTimeout(() => getLandmarks(text.trim(), stop.signal).then(
+          (marks) => {
+            if (stale) return
+            const places = mergeLandmarks(text, r.places, marks)
+            setFound({ text, point: null, places })
+            // Someone already moving through the list keeps their place in it.
+            setAt((was) => (was > 0 ? Math.max(0, places.indexOf(r.places[was])) : 0))
+          },
+          () => { if (!stale) setFound({ text, ...r, partly: true }) },
+        ), 350)
+      },
       () => { if (!stale) setFound({ text, point: null, places: [], failed: true }) },
     )
-    return () => { stale = true }
+    let timer: ReturnType<typeof setTimeout>
+    return () => { stale = true; clearTimeout(timer); stop.abort() }
   }, [text, shown])
 
   const options: (PlaceName | Point)[] = found ? (found.point ? [found.point] : found.places) : []
@@ -54,11 +71,11 @@ export function Search() {
           {options.map((o, i) => (
             <li key={'id' in o ? o.id : 'point'} id={`${list}-${i}`} role="option" aria-selected={i === at} onMouseMove={() => setAt(i)} onClick={() => pick(o)}>
               {'id' in o ? <>
-                <span><b>{o.name}</b> {[o.admin !== o.name && o.admin, o.countryName].filter(Boolean).join(', ')}</span><i>{o.kind}</i>
+                <span><b>{o.name}</b> {[o.admin !== o.name && o.admin, o.countryName].filter(Boolean).join(', ')}</span><i>{o.id >= WIKI_ID ? 'Wikipedia' : o.kind}</i>
               </> : <><span><b>{formatLat(o.lat)}, {formatLon(o.lon)}</b></span><i>Point on the map</i></>}
             </li>
           ))}
-          {!options.length && <li className="none" role="status">{found.failed ? 'The place list could not be loaded. Check your connection.' : 'No place by that name. Try another spelling, or coordinates.'}</li>}
+          {!options.length && <li className="none" role="status">{found.failed ? 'The place list could not be loaded. Check your connection.' : found.asking ? 'Looking on Wikipedia' : found.partly ? 'No town, lake or range by that name. Landmarks need a connection.' : 'No place by that name. Try another spelling, or coordinates.'}</li>}
         </ul>
       )}
     </div>
