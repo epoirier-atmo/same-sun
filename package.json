@@ -5,17 +5,24 @@
   "license": "MIT",
   "type": "module",
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "dev": "npm run dev -w apps/web",
     "build": "npm run build -w apps/web",
-    "typecheck": "npm run typecheck -w apps/web",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "node --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\"",
     "shots": "node scripts/shots.mjs"
   },
   "devDependencies": {
+    "geotiff": "^3.0.5",
+    "h5wasm": "^0.11.1",
     "playwright": "^1.66.1",
     "sharp": "^0.35.6"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

@@ -16,3 +16,16 @@ Small choices made while building, newest phase last.
 - **Paint resolution steps down by itself** if the frame rate stays under 50.
 - **Any input speeds a running animation to its end** instead of cutting it off.
 - **Paint defaults were set by eye at the Phase 0 review:** darker edges and a deeper ocean than the first pass.
+
+## Phase 1
+
+- **Climate is sampled at 0.1°, not the coarser grid the plan suggested.** Setup reads single files out of the published archives, so finer data costs 54 MB instead of 1.5 GB. Köppen classes come from the 1 km map.
+- **Climate values describe a grid cell about 7 miles across,** not a weather station. In steep mountains they can differ from a town's own record. Coastal places with no land cell take the nearest one within about 20 miles; farther than that is stored as missing.
+- **"Cities on your line" counts `cities15000`** (towns over 15,000 people, plus capitals), which matches the plan's figure of about 610 for Gainesville. Smaller towns appear in search, and fill in where a band is sparse.
+- **Highlight score:** size 50%, climate contrast 20%, closeness 15%, article and photos 15%. The last is left out until Phase 3 can look it up. Closeness counts little because everything in the band is already close, and heavier weights put villages ahead of Cairo.
+- **Highlights keep apart:** 100 miles from each other, 150 from the origin. Capitals rank as at least a city of a million, because city limits can undercount them (Kuwait City).
+- **Sparse bands** try smaller towns first, then widen through 1, 2, 3, 5 and 8 degrees. The result carries a `widened` flag the interface must show.
+- **Large features use the point farthest from their edges.** An average point can land outside a curved lake.
+- **Lakes, ranges and deserts come from Natural Earth and work offline.** Built landmarks such as the Machu Picchu ruins need Wikipedia (Phase 3). Until then that search finds the town below the ruins.
+- **Sun math uses the NOAA formulas directly.** Day length takes only latitude and date, on purpose.
+- **SQLite and the test runner are the ones built into Node 24+,** so there is nothing native to compile.

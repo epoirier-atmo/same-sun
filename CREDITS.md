@@ -4,7 +4,9 @@ The MIT license covers the code only. None of the data below is stored in this r
 
 | What | Source | Terms |
 |---|---|---|
-| Coastlines, lakes, glaciers, ice shelves, desert regions | [Natural Earth](https://www.naturalearthdata.com/) 5.1.2 | Public domain |
+| Cities and towns | [GeoNames](https://www.geonames.org/) `cities15000` and `cities500` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Monthly climate and Köppen-Geiger classes, 1991 to 2020 | Beck, H.E., McVicar, T.R., Vergopolan, N. et al. High-resolution (1 km) Köppen-Geiger maps for 1901–2099 based on constrained CMIP6 projections. Scientific Data 10, 724 (2023). [Version 3 data](https://www.gloh2o.org/koppen/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sampled at each place |
+| Coastlines, lakes, mountains, deserts, seas, glaciers, ice shelves | [Natural Earth](https://www.naturalearthdata.com/) 5.1.2 | Public domain |
 | Elevation | NOAA National Centers for Environmental Information, [ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model), 60 arc-second surface. DOI 10.25921/fd45-gt74 | US government data |
 | Sample photo | [danielbuechele on Flickr](https://www.flickr.com/photos/danielbuechele/6061409035/) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Shown with a torn edge, and painted while it arrives |
 | Averia Serif Libre, Alegreya Sans | Installed from Fontsource | SIL Open Font License 1.1 |
