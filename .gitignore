@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.DS_Store
+.env
+.env.*
+!.env.example
+data/raw/
+data/build/
+apps/web/public/data
+shots/
+*.log
+*.tsbuildinfo
+.claude/settings.local.json
