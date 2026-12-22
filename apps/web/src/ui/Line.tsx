@@ -1,6 +1,6 @@
 import { climateDistance, formatLat, lineUp, type Place, regionOf } from '@same-sun/core'
 import { useDeferredValue, useMemo, useState } from 'react'
-import { open, setWidth, startOver, useJourney } from '../journey'
+import { open, report, setWidth, startOver, useJourney } from '../journey'
 import { useUnits } from './units'
 
 const MILES_PER_DEGREE = 69
@@ -81,6 +81,7 @@ export function Line() {
         <span>Within {units.distance(halfWidth * MILES_PER_DEGREE)} of the line</span>
         <input type="range" min={0.1} max={1.5} step={0.1} value={halfWidth} onChange={(e) => setWidth(+e.target.value)} style={{ '--fill': `${((halfWidth - 0.1) / 1.4) * 100}%` } as React.CSSProperties} />
       </label>
+      <button className="link" onClick={report}>Make a report about {origin.id ? origin.name : 'this point'}</button>
     </section>
   )
 }

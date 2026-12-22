@@ -45,7 +45,7 @@ export function Labels() {
     return () => { followers.delete(follow) }
   }, [view])
 
-  if (view === 'opening') return null
+  if (view !== 'line' && view !== 'place') return null
   return (
     <div className="labels">
       {dots.map((d) => (

@@ -2,7 +2,7 @@ import { dayAt, formatHours, formatLat, formatLon, KOPPEN, polarDays, sunDay, ye
 import { useEffect, useRef, useState } from 'react'
 import { getArticle, getPhotos, getWeather, useLive, why } from '../live'
 import { useUI } from '../scene/state'
-import { biggestGap, choose, open, type Spot, showLine, startOver, useJourney } from '../journey'
+import { biggestGap, choose, compare, report, type Spot, showLine, startOver, useJourney } from '../journey'
 import { LOW_SUN, NoonSun, YearChart } from './Charts'
 import { nearWords } from './Line'
 import { Photos } from './Photos'
@@ -85,8 +85,13 @@ export function PlacePage() {
             : p.id > 0 && <p className="note">Wikipedia has no article that clearly matches this place.</p>}
       <Week live={weather} again={askWeather} />
       <div className="actions">
-        <button className="main" onClick={showLine}>{isHome ? 'Show who shares this sun' : `Back to ${!origin.id ? 'the line' : `${origin.name}’s line`}`}</button>
-        {!isHome && <button onClick={() => open(origin)}>{!origin.id ? 'About the point' : `About ${origin.name}`}</button>}
+        {isHome ? <>
+          <button className="main" onClick={showLine}>Show who shares this sun</button>
+          <button onClick={report}>Make a report</button>
+        </> : <>
+          <button className="main" onClick={() => compare(p)}>Compare with {origin.id ? origin.name : 'the point'}</button>
+          <button onClick={showLine}>Back to the line</button>
+        </>}
         <button className="plain" onClick={startOver}>Search again</button>
       </div>
     </section>

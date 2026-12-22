@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber'
-import { useCallback, useEffect, useRef } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef } from 'react'
 import { atlas, follow, useJourney } from './journey'
 import { Globe } from './scene/Globe'
 import { paint, still, useUI } from './scene/state'
@@ -9,9 +9,13 @@ import { DebugPanel } from './ui/DebugPanel'
 import { Photo } from './ui/Photo'
 import { Labels } from './ui/Labels'
 import { Line } from './ui/Line'
+import { Compare } from './ui/Compare'
 import { PlacePage } from './ui/PlacePage'
 import { Search } from './ui/Search'
 import { Settings } from './ui/Settings'
+
+// Only loaded when someone asks for a report.
+const Report = lazy(() => import('./report/Report').then((m) => ({ default: m.Report })))
 
 export function App() {
   const view = useJourney((s) => s.view), error = useJourney((s) => s.error)
@@ -51,10 +55,12 @@ export function App() {
           <Search />
           {view === 'line' && <Line />}
           {view === 'place' && <PlacePage />}
+          {view === 'compare' && <Compare />}
           {view === 'opening' && error && <p className="oops" role="alert">{error}</p>}
           {failed && <p className="oops" role="alert">The globe could not be loaded. Check your connection and reload the page.</p>}
           <Settings />
         </main>
+        {view === 'report' && <Suspense fallback={<div className="desk"><p className="making">Getting out the paper</p></div>}><Report /></Suspense>}
       </>}
       <DebugPanel />
     </>

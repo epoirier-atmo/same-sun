@@ -13,7 +13,7 @@ void main() {
   // Drops stay off the text.
   vec2 at = uCenter + aDrop.xy / 750.0 * uRadius;
   bool onText = at.x < uKeep.x || at.x > uKeep.y || (abs(at.x - uCenter.x) < uKeep.z && at.y > uKeep.w);
-  float r = (onText ? 0.0 : 1.0) * aDrop.z * grown * mix(1.0, uWet, aLook.w) * mix(1.0, 1.35, uWet) * step(0.001, uAmount);
+  float r = (onText ? 0.0 : 1.0) * aDrop.z * grown * mix(1.0, uWet, aLook.w) * mix(1.0, 1.35, uWet) * uAmount;
   vR = r;
   vP = position.xy * (r + 3.0);
   vKind = vec2(aLook.z, aDrop.w);

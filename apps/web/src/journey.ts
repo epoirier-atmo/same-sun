@@ -2,7 +2,7 @@ import { climateDistance, formatLat, formatLon, miles, openAtlas, type Place, ty
 import { create } from 'zustand'
 import { getArticle } from './live'
 import { asset, type Dot, scene } from './scene/state'
-import { arrive, backToLine, backToOpening, visit } from './scene/timelines'
+import { arrive, backToLine, backToOpening, beside, besideView, visit } from './scene/timelines'
 
 export const atlas = openAtlas(async (name) => {
   const r = await fetch(asset(`data/${name}.json`))
@@ -17,7 +17,7 @@ export interface Spot extends Place {
 export const LINE_WIDTH = WIDEN[0]
 
 interface Journey {
-  view: 'opening' | 'line' | 'place'
+  view: 'opening' | 'line' | 'place' | 'compare' | 'report'
   origin: Spot | null
   focus: Spot | null
   halfWidth: number
@@ -36,7 +36,7 @@ export const useJourney = create<Journey>(() => ({ view: 'opening', origin: null
 const get = useJourney.getState, set = useJourney.setState
 const NO_DATA = 'The place data could not be loaded. Check your connection and try again.'
 
-async function barePoint(p: Point): Promise<Spot> {
+export async function barePoint(p: Point): Promise<Spot> {
   const [sea, around] = await Promise.all([atlas.seaAt(p).catch(() => null), atlas.band(p.lat, 1.5, true)])
   let near: { place: Place; miles: number } | null = null
   for (const place of around) { const d = miles(p, place); if (!near || d < near.miles) near = { place, miles: d } }
@@ -85,7 +85,7 @@ async function findLine() {
 const ref = (p: Point & { id: number }) => `${p.id}@${p.lat.toFixed(3)},${p.lon.toFixed(3)}`
 function address() {
   const { origin, focus, view } = get()
-  const hash = origin ? `#${ref(origin)}${view === 'place' && focus ? `/${ref(focus)}` : ''}` : ''
+  const hash = origin ? `#${ref(origin)}${view === 'report' ? '/report' : view === 'line' || !focus ? '' : `/${ref(focus)}${view === 'compare' ? '/compare' : ''}`}` : ''
   if (hash !== location.hash) history.pushState(null, '', hash || location.pathname + location.search)
 }
 
@@ -124,6 +124,24 @@ export function open(p: Spot) {
   visit(p)
   address()
 }
+/** Two places side by side, one globe each. */
+export function compare(p: Spot) {
+  const { origin } = get()
+  if (!origin || p.id === origin.id) return
+  request++
+  const from = besideView(origin), to = besideView(p)
+  scene.other = { id: p.id, lat: p.lat, lon: p.lon, dLat: to.lat - from.lat, dLon: to.lon - from.lon }
+  set({ view: 'compare', focus: p })
+  placeDots(true)
+  beside(origin)
+  address()
+}
+export function report() {
+  if (!get().origin) return
+  request++
+  set({ view: 'report', focus: null })
+  address()
+}
 export function showLine() {
   const { origin } = get()
   if (!origin) return
@@ -155,12 +173,13 @@ function read(text: string | undefined) {
 }
 /** Follows the address bar: shared links, and the back button. */
 export async function follow() {
-  const [home, closer] = location.hash.slice(1).split('/').map(read)
+  const parts = location.hash.slice(1).split('/'), [home, closer] = parts.map(read)
   if (!home) { if (get().origin) startOver(); return }
   const { origin } = get()
   const same = origin && (home.id ? origin.id === home.id : origin.lat === home.lat && origin.lon === home.lon)
-  if (!same) { const hash = location.hash; await choose(home as PlaceName); if (closer) history.replaceState(null, '', hash) }
-  if (closer) { try { const p = await find(closer); open(p) } catch { set({ error: NO_DATA }) } }
+  if (!same) { const hash = location.hash; await choose(home as PlaceName); if (parts[1]) history.replaceState(null, '', hash) }
+  if (closer) { try { const p = await find(closer); (parts[2] === 'compare' ? compare : open)(p) } catch { set({ error: NO_DATA }) } }
+  else if (parts[1] === 'report') report()
   else if (same) showLine()
 }
 

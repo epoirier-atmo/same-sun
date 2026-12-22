@@ -70,3 +70,18 @@ The owner chose GitHub Pages hosting. This replaces the local server in the orig
 - **Wikimedia requests go one at a time.** Waiting times it asks for are honored, and after two refusals the app stops asking until the time is up.
 - **Puyang in Zhejiang has no listed population.** GeoNames gives it the 3.59 million people of Puyang in Henan. Fixed by hand in `scripts/places.mjs`.
 - **The Phase 0 sample photo no longer ships with the site.** It is used only to compare with `design/7-how-paint-moves.jpg`.
+
+## Phase 4
+
+- **The comparison opens from the place page,** not straight from the line. A place on the line leads to its page, and the page has "Compare with". Links and the back button work for the comparison and the report too.
+- **Two globes share one canvas.** Each paints its own half of the sheet, so there is no second WebGL context and it still runs at 60 fps at 4K.
+- **The headline is the biggest difference the data shows:** height first (over 1,000 m), then the widest monthly temperature gap, then rain. Places across the equator say "Opposite seasons", and places outside the band say "Nearly the same sun".
+- **"Why they differ" only says what the numbers support.** Height uses the usual cooling of 6.5 °C per kilometer. When height does not explain it, the text says so and names the usual reasons.
+- **Twin and stranger must be at least 1,000 miles away.** Closer than that, the twin is usually just the next town over. No stranger is named when it is barely different from the twin.
+- **The report is painted once, at twice screen resolution,** as ordinary pictures. It prints without WebGL and works in the downloaded file.
+- **The map strip is two rows,** each half way around the planet, starting a little west of home. One row across a letter page would be too small to read.
+- **8 pages for most places, 6 for open ocean.** Pages that would have nothing on them are left out.
+- **The downloaded page is one file of about 5 MB** with its own fonts, pictures and styles. It makes no requests.
+- **Letter paper, no margins.** A4 also gives one page per page, with a thin white band at the top and bottom.
+- **The report's code loads only when someone asks for one.** First load is 1,658 KB, or 938 KB in low quality.
+- **The three Greek relatives and the twin appear in the report now.** Exploring them on the globe is still Phase 5.

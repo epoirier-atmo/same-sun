@@ -87,14 +87,14 @@ export async function prepare(blob: Blob, w: number, h: number): Promise<Ready> 
 export function release(r: Ready | null) { r?.photo?.dispose(); r?.painted?.dispose() }
 
 /** Draws one moment of one photo into a canvas that is `spill` larger on every side. */
-export function drawPhoto(ctx: CanvasRenderingContext2D, r: Ready, s: Stage, seed: number) {
+export function drawPhoto(ctx: CanvasRenderingContext2D, r: Ready, s: Stage, seed: number, dpr = ratio()) {
   const m = spill(r.w, r.h), w = r.w + 2 * m, h = r.h + 2 * m
   const g = r.photo && renderer()
   if (!g) { ctx.globalAlpha = s.fade * s.focus; ctx.drawImage(r.source, m, m); ctx.globalAlpha = 1; return }
   const c = g.domElement
   if (c.width < w || c.height < h) g.setSize(Math.max(c.width, w), Math.max(c.height, h), false)
   g.setViewport(0, 0, w, h); g.setScissor(0, 0, w, h); g.setScissorTest(true)
-  const { edge, tooth } = useUI.getState().knobs, dpr = ratio()
+  const { edge, tooth } = useUI.getState().knobs
   pass.set('uPhoto', r.photo); pass.set('uPainted', r.painted!.texture); pass.set('uSeed', seed)
   pass.set('uInvScreen', [1 / w, 1 / h]); pass.set('uSize', [r.w, r.h]); pass.set('uOrigin', [m, m])
   pass.set('uPaperScale', 2 / dpr / (dpr < 1.5 ? 2 : 1)); pass.set('uTooth', tooth); pass.set('uEdge', edge)

@@ -9,7 +9,7 @@ const LINE = { stroke: 0, mirror: 0, bloom: 0 }
 const LINE_DONE = { stroke: 1, mirror: 1, bloom: 1 }
 
 // Separate timelines, so one can be interrupted without upsetting the others.
-const running: Partial<Record<'wash' | 'line' | 'camera' | 'frame', gsap.core.Timeline>> = {}
+const running: Partial<Record<'wash' | 'line' | 'camera' | 'frame' | 'second', gsap.core.Timeline>> = {}
 function fresh(name: keyof typeof running) { running[name]?.kill(); return (running[name] = gsap.timeline()) }
 /** Photos on the page add theirs here, so input can hurry them too. */
 export const extra = new Set<gsap.core.Timeline>()
@@ -44,9 +44,9 @@ export function paintLine(delay = 0) {
     .to(paint, { mirror: 1, duration: 2.6, ease: 'power1.inOut' }, delay + 2.1)
 }
 
-type Frame = 'opening' | 'line' | 'place'
+type Frame = 'opening' | 'line' | 'place' | 'compare'
 export function frameAs(f: Frame, duration = 1.6) {
-  const to = { opening: 0, line: 0, place: 0, [f]: 1 }
+  const to = { opening: 0, line: 0, place: 0, compare: 0, [f]: 1 }
   const t = fresh('frame')
   if (calm()) { Object.assign(paint, to); return t }
   return t.to(paint, { ...to, duration, ease: 'power2.inOut' })
@@ -99,6 +99,15 @@ export function arrive(o: View) {
   }, landed + 0.35)
 }
 export function visit(p: View) { frameAs('place'); fly(fresh('camera'), closeView(p)) }
+/** The two globes of a comparison look straight at their own place. */
+export const besideView = (p: View): View => ({ lat: p.lat * 0.42, lon: p.lon })
+export function beside(o: View) {
+  frameAs('compare'); fly(fresh('camera'), besideView(o))
+  const t = fresh('second'), done = { pencil2: 1, reveal2: 1, wet2: 0 }
+  if (calm()) { Object.assign(paint, done); return }
+  Object.assign(paint, { pencil2: 0, reveal2: 0, wet2: 1 })
+  t.to(paint, { pencil2: 1, duration: 0.7, ease: 'power1.inOut' }, 0.5).to(paint, { reveal2: 1, duration: 1.5, ease: 'power1.in' }, 0.8).to(paint, { wet2: 0, duration: 1, ease: 'power2.inOut' }, 2.1)
+}
 export function backToLine(o: View) { frameAs('line'); fly(fresh('camera'), lineView(o)) }
 export function backToOpening() {
   frameAs('opening')
@@ -108,7 +117,7 @@ export function backToOpening() {
 
 /** Any input hurries the paint along to its finished state. */
 export function hurry() {
-  const speed = { wash: 7, line: 5, camera: 5, frame: 3 }
+  const speed = { wash: 7, line: 5, camera: 5, frame: 3, second: 4 }
   for (const [name, t] of Object.entries(running)) if (t.isActive()) t.timeScale(speed[name as keyof typeof speed])
   for (const t of extra) if (t.isActive()) t.timeScale(3); else if (t.progress() === 1) extra.delete(t)
 }

@@ -1,5 +1,5 @@
 import type { Layout } from './Painter'
-import { paint, still, useUI } from './state'
+import { paint, scene, still, useUI } from './state'
 
 export const narrow = (w: number) => w < 820
 
@@ -10,13 +10,19 @@ export function layoutFor(w: number, h: number): Layout {
   if (still === 'a') return { cx: 542, cy: 540, r: 443, keep: FREE }
   if (still === 'c') return { cx: 542, cy: 540, r: 399, keep: FREE }
   const left = useUI.getState().debug && !narrow(w) ? 324 : 0 // make room for the debug panel
-  const [o, l, p] = narrow(w)
-    ? [[0.5 * w, 0.62 * h, Math.min(0.42 * w, 0.27 * h)], [0.5 * w, 0.27 * h, Math.min(0.41 * w, 0.2 * h)], [0.5 * w, 0.25 * h, Math.min(0.6 * w, 0.27 * h)]]
-    : [[0.5 * w + left / 2, 0.58 * h, Math.min(0.352 * h, 0.36 * w)], [0.6 * w, 0.515 * h, Math.min(0.428 * h, 0.27 * w)], [0.12 * w, 0.53 * h, Math.min(0.64 * h, 0.395 * w)]]
-  const mix = (i: number) => o[i] * paint.opening + l[i] * paint.line + p[i] * paint.place
+  const [o, l, p, c] = narrow(w)
+    ? [[0.5 * w, 0.62 * h, Math.min(0.42 * w, 0.27 * h)], [0.5 * w, 0.27 * h, Math.min(0.41 * w, 0.2 * h)], [0.5 * w, 0.25 * h, Math.min(0.6 * w, 0.27 * h)], [0.26 * w, 0.17 * h, Math.min(0.21 * w, 0.13 * h)]]
+    : [[0.5 * w + left / 2, 0.58 * h, Math.min(0.352 * h, 0.36 * w)], [0.6 * w, 0.515 * h, Math.min(0.428 * h, 0.27 * w)], [0.12 * w, 0.53 * h, Math.min(0.64 * h, 0.395 * w)], [0.2 * w, 0.29 * h, Math.min(0.19 * h, 0.13 * w)]]
+  const mix = (i: number) => o[i] * paint.opening + l[i] * paint.line + p[i] * paint.place + c[i] * paint.compare
   const keep: Layout['keep'] = narrow(w) ? [-1e5, 1e5, paint.opening * w, 0.23 * h]
     : [paint.line * Math.max(330, 0.29 * w), w - paint.place * 0.46 * w, paint.opening * 0.2 * w, 0.2 * h]
-  return { cx: mix(0), cy: mix(1), r: mix(2) * paint.zoom, keep }
+  const { other } = scene
+  // It slides in from the right while the first makes room.
+  const second = other && paint.compare > 0.02 ? {
+    cx: w - c[0] + (1 - paint.compare) * w * 0.5, cy: c[1], r: c[2] * paint.zoom, split: w * (1 - paint.compare / 2), dot: other.id, drop: other,
+    lat: Math.max(-85, Math.min(85, paint.lat + other.dLat)), lon: paint.lon + other.dLon,
+  } : undefined
+  return { cx: mix(0), cy: mix(1), r: mix(2) * paint.zoom, keep, second }
 }
 
 export interface Spot2D { x: number; y: number; /** Above 0 on the near side. */ z: number }

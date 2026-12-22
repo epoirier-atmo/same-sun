@@ -164,3 +164,32 @@ dialog h1 { font-size: 2.2rem; outline: 0; } dialog h2 { margin-top: 1.2rem; } d
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .field input:focus-visible { outline: 0; }
 .sample { position: fixed; left: 160px; top: 120px; width: 800px; height: 533.6px; }
+
+.beside { position: absolute; inset: 0; display: grid; grid-template-columns: 24vw 32vw 24vw; grid-template-rows: auto auto 1fr; justify-content: center; gap: 0 2vw; padding: 0; overflow-y: auto; text-align: center; pointer-events: none !important; }
+.beside a, .beside button, .beside figure { pointer-events: auto; }
+.beside > * { animation: dry 0.5s 1s ease-out backwards; }
+.side { padding-top: 49.5vh; } .side h2 { font-size: 2.1rem; } .side h2 button { font: inherit; text-align: center; } .side h2 .long { font-size: 1.5rem; } .side h2 button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
+.side .shot { height: 16.8vh; margin: 1rem 0 0.7rem; display: grid; align-items: center; } .side .credit { margin-bottom: 0.4rem; }
+.middle { padding-top: 10vh; } .middle h1 { font-size: min(2.35rem, 3.05vw); white-space: nowrap; line-height: 1.28; outline: 0; } .middle h1.long { white-space: normal; font-size: min(1.9rem, 2.5vw); text-wrap: balance; } .middle .lede { margin: 1.6vh auto 0; max-width: 25em; text-wrap: balance; }
+.middle h2 { margin-top: 6vh; text-align: left; font-size: 1.25rem; } .middle .note { margin-top: 5vh; }
+.versus { margin: 0; } .versus svg { display: block; width: 100%; max-height: 47vh; overflow: visible; }
+.versus text { fill: var(--ink); font-size: 18px; paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round; } .versus .head { font: 400 21px var(--serif); }
+.today { text-wrap: balance; padding: 0 8vw; grid-column: 1 / -1; margin-top: 3vh; font: 400 1.5rem/1.3 var(--serif); }
+.beside > .actions { position: fixed; left: 2.2vw; bottom: 2.2vh; gap: 1.4rem; margin: 0; } .beside .actions button { padding: 0; border: 0; background: none; color: inherit; font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+
+.desk { position: fixed; inset: 0; z-index: 4; overflow: auto; background: #dcdad2; }
+.desk .bar { outline: 0; position: sticky; left: 0; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.7rem 1.2rem; background: var(--paper); border-bottom: 1px solid #26334d40; }
+.bar button { padding: 0.45rem 0.9rem; border: 2px solid var(--ink); border-radius: 4px; font-weight: 700; } .bar .main, .bar button:hover { background: var(--ink); color: var(--paper); } .bar .note { flex: 1 1 14rem; }
+.bar button:disabled { opacity: 0.5; cursor: default; }
+.making { padding: 30vh 1rem 0; text-align: center; font: 400 1.6rem var(--serif); }
+
+@media (max-width: 819px) {
+  .beside { display: block; top: 32vh; padding: 1.4rem 20px 5rem; pointer-events: auto !important; background: var(--paper); mask-image: linear-gradient(transparent, #000 1.6rem); }
+  .side, .middle { padding-top: 0; margin-top: 1.4rem; } .beside .middle { margin-top: 0; } .beside { display: flex; flex-direction: column; justify-content: flex-start; } .beside > * { flex: none; } .beside > .actions { position: static; justify-content: center; margin-top: 1.6rem; } .middle { order: -1; }
+  .middle h1 { font-size: min(1.9rem, 6.6vw); } .versus svg { max-height: none; } .side .shot { height: 52vw; }
+}
+@media print {
+  body:has(.desk) { overflow: visible; background: none; }
+  body:has(.desk) :is(.sheet, .labels, main, .debug, .bar, .ghost), body:has(.desk) #root > div:not(.desk) { display: none !important; }
+  .desk { position: static; overflow: visible; background: none; }
+}

@@ -47,7 +47,7 @@ export function Search() {
   const type = (t: string) => { setText(t); setShown(true); input.current?.focus() }
   const open = shown && found !== null && text.trim() !== ''
 
-  if (view === 'place') return null
+  if (view !== 'opening' && view !== 'line') return null
   return <>
     <div className={`search ${view}`}>
       <div className="field">

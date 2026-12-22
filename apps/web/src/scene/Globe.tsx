@@ -99,7 +99,7 @@ export function Globe({ onReady }: { onReady: () => void }) {
     const layout = layoutFor(size.width, size.height)
     if (ui.close !== paint.zoom > 1.15) useUI.setState({ close: paint.zoom > 1.15 })
     // A still picture is not painted twice. Saves battery.
-    const look = [Object.values(paint), Object.values(ui.knobs), Object.values(layout), scene.dots.map((d) => [d.id, d.open, d.size]), size.width, size.height, gl.getPixelRatio(), painter.version, quality].join()
+    const look = [Object.values(paint), Object.values(ui.knobs), JSON.stringify(layout), scene.dots.map((d) => [d.id, d.open, d.size]), size.width, size.height, gl.getPixelRatio(), painter.version, quality].join()
     if (look !== last.current) {
       last.current = look
       timer.begin()

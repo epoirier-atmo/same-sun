@@ -12,6 +12,9 @@ const int DOTS = 20;
 uniform vec3 uDotAt[DOTS];   // blooms on the line
 uniform vec2 uDotLook[DOTS]; // how far open, how big
 uniform float uWhite, uDepth, uEdge, uGrain, uGap, uSpill, uBrush, uLine, uShade;
+#ifdef FLAT
+uniform vec2 uStrip; // half the width and height of the strip, radians
+#endif
 
 out vec4 outColor;
 
@@ -56,10 +59,21 @@ float brushLine(float lat, float lon, float target, float px, float halfW, float
 void main() {
   float px = U / uRadius; // paint units per screen pixel
   vec2 xy = (gl_FragCoord.xy - uCenter) / uRadius;
+#ifdef FLAT
+  // A band of the map laid flat, all the way around. Only the report uses it.
+  float r = 0.0;
+  float strip = min(uStrip.y - abs(xy.y), uStrip.x - abs(xy.x)) * U;
+#else
   float r = length(xy);
+#endif
   od = vec3(0.0); odGrain = vec3(0.0);
   float reach = 1.0 + 0.34 * uSpill;
-  if (r > reach) { outColor = vec4(PAPER, 0.0); return; }
+#ifdef FLAT
+  if (strip < -60.0) {
+#else
+  if (r > reach) {
+#endif
+    outColor = vec4(PAPER, 0.0); return; }
 
   // Where on the sphere. Past the edge, paint continues from the nearest point.
   bool inside = r < 0.9995;
@@ -68,12 +82,19 @@ void main() {
   float cl = cos(uView.x), sl = sin(uView.x), co = cos(uView.y), so = sin(uView.y);
   vec3 q = vec3(e.x, e.y * cl + z * sl, z * cl - e.y * sl);
   vec3 n = vec3(q.x * co + q.z * so, q.y, q.z * co - q.x * so);
+#ifdef FLAT
+  n = dirOf(uView + xy.yx);
+#endif
   vec3 P = n * U * max(r, inside ? 0.0 : r) / (inside ? max(r, 1e-6) : 1.0);
   if (inside) P = n * U;
   vec3 S = vec3(xy * U, 0.0); // fixed to the sheet: only the outline uses this
 
   float wet = uWet;
+#ifdef FLAT
+  float disc = strip;
+#else
   float disc = U * (1.0 - r);
+#endif
 
   // Outline of the wash: calm when dry, running far past the pencil when wet.
   float bleed = (fbm(S, 300.0, 7.0) - 0.42) * (30.0 + 150.0 * wet * uSpill)
@@ -102,7 +123,11 @@ void main() {
     vec3 cs = textureLod(uCoast, uv, lod).rgb;
     float ls = min(coastDist(cs), disc + 2.0);
 
+#ifdef FLAT
+    float light = 0.72;
+#else
     float light = inside ? clamp(-0.45 * xy.x + 0.5 * xy.y + 0.74 * z, 0.0, 1.0) : clamp(dot(vec2(-0.45, 0.5), e), 0.0, 0.45);
+#endif
 
     // ---- ocean ----
     float gap = (1.2 + max(fbm(P, 38.0, 30.0) - 0.3, -0.1) * 10.0) * mix(1.0, 0.5, wet) * uGap;
@@ -196,6 +221,9 @@ void main() {
       float fLat = sqrt(max(1.0 - pow(dot(nLat, view), 2.0), 0.0)) , fLon = sqrt(max(1.0 - pow(dot(nLon, view), 2.0), 0.0));
       float k = z / max(1e-3, 1.0);
       float sLat = abs(dLat) * uRadius * max(k / max(fLon, 0.05), 0.02), sLon = abs(dLon) * uRadius * max(k / max(fLat, 0.05), 0.02);
+#ifdef FLAT
+      sLat = abs(dLat) * uRadius; sLon = abs(lon - round(lon / STEP) * STEP) * uRadius;
+#endif
       float wd = max(0.6, 0.85 / px);
       float grat = max(1.0 - ss(wd * 0.5, wd * 1.5, sLat), (1.0 - ss(wd * 0.5, wd * 1.5, sLon)) * step(abs(lat), 1.49));
       float drawn = ss(0.0, 0.12, uPencil * 1.25 - 0.12 - 0.5 * (0.5 + 0.5 * n.y) - 0.5 * fract(lon / 6.2831853 + 0.5));
@@ -204,6 +232,9 @@ void main() {
       float cpx = abs(coast0) / max(px, 1e-4) * mix(1.0, z, 0.6);
       lines += (1.0 - ss(0.4 * wd, 1.5 * wd, cpx)) * mix(0.46, 0.26, paint) * ss(0.0, 0.1, uPencil * 1.3 - 0.2 - (0.5 + 0.5 * xy.x)) * ss(0.03, 0.2, z);
     }
+#ifdef FLAT
+    lines *= step(0.0, disc);
+#else
     // Three passes of the hand around the rim, none quite closing.
     float ang = atan(xy.y, xy.x) / 6.2831853 + 0.5;
     float w2 = max(0.8, 1.0 / px);
@@ -215,6 +246,7 @@ void main() {
       float sweep = ss(0.0, 0.03, a) * ss(0.0, 0.05, uPencil * 1.1 - a - fi * 0.04) * (1.0 - ss(0.9 - fi * 0.08, 0.98 - fi * 0.08, a) * step(0.5, fi));
       lines += (1.0 - ss(0.4 * w2, 1.5 * w2, abs(rr) / px)) * sweep * (0.62 - 0.14 * fi);
     }
+#endif
     lay(lines * tooth * mix(1.25, 0.95, paint), INK, 0.0);
   }
 
@@ -229,7 +261,11 @@ void main() {
   if (inside) {
     vec3 red = PAPER * exp(-VER * 1.08);
     float lat = asin(clamp(n.y, -1.0, 1.0)), lon = atan(n.x, n.z);
+#ifdef FLAT
+    float dl = ss(-4.0, 4.0, disc);
+#else
     float dl = 1.0 - ss(0.0, 0.006, r - 0.9935);
+#endif
     float m = brushLine(lat, lon, -uPlace.x, px, 2.6 * uLine, 0.50, uMirror, 71.0) * 0.72;
     float a = brushLine(lat, lon, uPlace.x, px, 6.2 * uLine, 0.51, uStroke, 70.0);
     a = max(a, m) * dl * uInk;
@@ -240,6 +276,9 @@ void main() {
       if (open <= 0.0) continue;
       float d = length(n - uDotAt[i]) * U;
       float full = 27.0 * uLine * uDotLook[i].y;
+#ifdef FLAT
+      if (disc < 0.0) continue;
+#endif
       if (d > full * 2.2) continue;
       float rad = full * (1.0 - pow(1.0 - min(open, 1.0), 3.0));
       float nb = fbm(P, 20.0, 80.0) - 0.5, nf = fbm(P, 8.0, 81.0) - 0.5;

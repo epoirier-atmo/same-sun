@@ -106,6 +106,11 @@ export async function getPhotos(p: PlaceName, article: Article | null, width: 50
   }
   return choosePhotos(lists)
 }
+/** Photos of a place seen from elsewhere: a comparison, or the report. */
+export async function photosOf(p: PlaceName, width: 500 | 960, signal?: AbortSignal) {
+  const article = await getArticle(p, signal)
+  return { article, photos: await getPhotos(p, article, width, signal) }
+}
 export const getLandmarks = async (text: string, signal?: AbortSignal) => readLandmarks(await wiki(landmarkUrl(text), signal))
 
 export async function getImage(url: string, signal?: AbortSignal): Promise<Blob> {

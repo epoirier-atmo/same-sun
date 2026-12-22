@@ -4,8 +4,10 @@ import { create } from 'zustand'
 export const paint = {
   pencil: 0, reveal: 0, wet: 1, stroke: 0, mirror: 0, bloom: 0, ink: 0,
   lat: 17.7, lon: -73, zoom: 1,
-  /** Which framing the globe is in. The three always add up to 1. */
-  opening: 1, line: 0, place: 0,
+  /** Which framing the globe is in. The four always add up to 1. */
+  opening: 1, line: 0, place: 0, compare: 0,
+  /** The second globe of a comparison has its own paint. */
+  pencil2: 0, reveal2: 0, wet2: 1,
   /** Where the painted line starts, in degrees. */
   lineLat: 29.65, lineLon: -82.32,
 }
@@ -13,7 +15,7 @@ export type Paint = typeof paint
 
 /** A bloom on the globe. `open` eases toward 1 once the brush has passed. */
 export interface Dot { id: number; name: string; lat: number; lon: number; size: number; open: number; kind: 'home' | 'line' | 'mirror' }
-export const scene: { dots: Dot[]; focus: number | null } = { dots: [], focus: null }
+export const scene: { dots: Dot[]; focus: number | null; /** The other place in a comparison, and how far to turn to see it. */ other: { id: number; lat: number; lon: number; dLat: number; dLon: number } | null } = { dots: [], focus: null, other: null }
 
 /** Works at the root and under /same-sun/ alike. The version keeps saved files in step with the code. */
 export const asset = (name: string) => `${import.meta.env.BASE_URL}${name}${__VERSION__ && `?v=${__VERSION__}`}`
