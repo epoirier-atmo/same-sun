@@ -7,7 +7,7 @@ The MIT license covers the code only. None of the data below is stored in this r
 | Cities and towns | [GeoNames](https://www.geonames.org/) `cities15000` and `cities500` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Monthly climate and Köppen-Geiger classes, 1991 to 2020 | Beck, H.E., McVicar, T.R., Vergopolan, N. et al. High-resolution (1 km) Köppen-Geiger maps for 1901–2099 based on constrained CMIP6 projections. Scientific Data 10, 724 (2023). [Version 3 data](https://www.gloh2o.org/koppen/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sampled at each place |
 | Coastlines, lakes, mountains, deserts, seas, glaciers, ice shelves | [Natural Earth](https://www.naturalearthdata.com/) 5.1.2 | Public domain |
-| Elevation | NOAA National Centers for Environmental Information, [ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model), 60 arc-second surface. DOI 10.25921/fd45-gt74 | US government data |
+| Elevation and sea depth | NOAA National Centers for Environmental Information, [ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model), 60 arc-second surface. DOI 10.25921/fd45-gt74 | US government data |
 | Weather | [Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fetched by the browser |
 | Descriptions and landmarks | [Wikipedia](https://en.wikipedia.org/) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Shortened, with a link to each article |
 | Photos | [Wikimedia Commons](https://commons.wikimedia.org/) | Photographer, license and link are shown with every photo |

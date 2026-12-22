@@ -1,11 +1,16 @@
+import type { Profile } from '@same-sun/core'
 import { create } from 'zustand'
 
 /** Where the paint is right now. GSAP writes to it, the render loop reads it. */
 export const paint = {
   pencil: 0, reveal: 0, wet: 1, stroke: 0, mirror: 0, bloom: 0, ink: 0,
   lat: 17.7, lon: -73, zoom: 1,
-  /** Which framing the globe is in. The four always add up to 1. */
-  opening: 1, line: 0, place: 0, compare: 0,
+  /** Which framing the globe is in. The five always add up to 1. */
+  opening: 1, line: 0, place: 0, compare: 0, walk: 0,
+  /** From globe (0) to flat map (1), then from map to the painted ground. */
+  flat: 0, ribbon: 0,
+  /** How much of the night side is painted, and where the sun is overhead. */
+  night: 0, sunLat: 0, sunLon: 0,
   /** The second globe of a comparison has its own paint. */
   pencil2: 0, reveal2: 0, wet2: 1,
   /** Where the painted line starts, in degrees. */
@@ -13,9 +18,11 @@ export const paint = {
 }
 export type Paint = typeof paint
 
+/** Four numbers for each of 4,320 columns: the line and two ridges north of it, in meters, then land. */
+export interface Ground { lat: number; cells: Float32Array }
 /** A bloom on the globe. `open` eases toward 1 once the brush has passed. */
 export interface Dot { id: number; name: string; lat: number; lon: number; size: number; open: number; kind: 'home' | 'line' | 'mirror' }
-export const scene: { dots: Dot[]; focus: number | null; /** The other place in a comparison, and how far to turn to see it. */ other: { id: number; lat: number; lon: number; dLat: number; dLon: number } | null } = { dots: [], focus: null, other: null }
+export const scene: { dots: Dot[]; focus: number | null; /** The other place in a comparison, and how far to turn to see it. */ other: { ids: number[]; lat: number; lon: number; dLat: number; dLon: number } | null; /** What lies along the line, for walking it. */ ground: (Ground & { line: Profile }) | null } = { dots: [], focus: null, other: null, ground: null }
 
 /** Works at the root and under /same-sun/ alike. The version keeps saved files in step with the code. */
 export const asset = (name: string) => `${import.meta.env.BASE_URL}${name}${__VERSION__ && `?v=${__VERSION__}`}`

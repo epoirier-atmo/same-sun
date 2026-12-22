@@ -1,6 +1,7 @@
+import { openYear, useYear, Year } from './Year'
 import { climateDistance, formatLat, lineUp, type Place, regionOf } from '@same-sun/core'
 import { useDeferredValue, useMemo, useState } from 'react'
-import { open, report, setWidth, startOver, useJourney } from '../journey'
+import { meetRelatives, open, report, setWidth, walk, startOver, useJourney } from '../journey'
 import { useUnits } from './units'
 
 const MILES_PER_DEGREE = 69
@@ -47,6 +48,7 @@ function Everyone({ onClose }: { onClose: () => void }) {
 export function Line() {
   const { origin, line, mirror, all, halfWidth, used, widened, mirrorUsed, error } = useJourney()
   const units = useUnits()
+  const yearOpen = useYear((s) => s.open)
   const [everyone, setEveryone] = useState(false)
   if (!origin) return null
   const nations = new Set(all?.map((p) => p.country)).size
@@ -81,7 +83,13 @@ export function Line() {
         <span>Within {units.distance(halfWidth * MILES_PER_DEGREE)} of the line</span>
         <input type="range" min={0.1} max={1.5} step={0.1} value={halfWidth} onChange={(e) => setWidth(+e.target.value)} style={{ '--fill': `${((halfWidth - 0.1) / 1.4) * 100}%` } as React.CSSProperties} />
       </label>
-      <button className="link" onClick={report}>Make a report about {origin.id ? origin.name : 'this point'}</button>
+      <nav className="more" aria-label="More about this line">
+        <button className="main" onClick={() => void walk()}>Walk the line</button>
+        <button onClick={meetRelatives}>Meet the relatives</button>
+        {!yearOpen && <button onClick={openYear}>Turn the year</button>}
+        <button onClick={report}>Make a report</button>
+      </nav>
+      {yearOpen && <Year origin={origin} />}
     </section>
   )
 }

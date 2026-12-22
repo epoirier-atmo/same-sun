@@ -6,7 +6,7 @@ const SOURCES: { what: string; who: string; url: string; terms: string[]; note?:
   { what: 'Cities and towns', who: 'GeoNames', url: 'https://www.geonames.org/', terms: BY, note: 'Trimmed, and split by latitude and by name.' },
   { what: 'Monthly climate and climate types, 1991 to 2020', who: 'Beck and others, Scientific Data 10, 724 (2023)', url: 'https://www.gloh2o.org/koppen/', terms: BY, note: 'Read at the position of each place, and painted on the globe in our own colors.' },
   { what: 'Coastlines, lakes, mountains, deserts, seas and ice', who: 'Natural Earth', url: 'https://www.naturalearthdata.com/', terms: ['Public domain'] },
-  { what: 'Elevation', who: 'NOAA, ETOPO 2022', url: 'https://www.ncei.noaa.gov/products/etopo-global-relief-model', terms: ['US government data'] },
+  { what: 'Elevation and sea depth', who: 'NOAA, ETOPO 2022', url: 'https://www.ncei.noaa.gov/products/etopo-global-relief-model', terms: ['US government data'] },
   { what: 'Weather', who: 'Open-Meteo.com', url: 'https://open-meteo.com/', terms: BY },
   { what: 'Descriptions and landmarks', who: 'Wikipedia', url: 'https://en.wikipedia.org/', terms: SA, note: 'Shortened to the first sentences. Each one links to its article and authors.' },
   { what: 'Photos', who: 'Wikimedia Commons', url: 'https://commons.wikimedia.org/', terms: ['A license for each photo'], note: 'Photographer and license are listed with every photo. Photos are cropped, given a torn edge, and painted while they arrive.' },

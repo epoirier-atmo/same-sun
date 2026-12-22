@@ -9,5 +9,6 @@ await fetchFile('regions.geojson', 'https://raw.githubusercontent.com/nvkelso/na
 const run = (script) => new Promise((done) =>
   spawn(process.execPath, [join(root, 'scripts', script)], { stdio: 'inherit' }).on('exit', (code) => done(code === 0)))
 const ok = await Promise.all([run('maps.mjs'), run('places.mjs').then((done) => done && run('static.mjs'))])
+if (ok.every(Boolean)) ok.push(await run('walk.mjs')) // reads what the other two downloaded
 if (ok.every(Boolean)) console.log('Ready. Run: npm run dev')
 else { console.error('Setup did not finish. See the message above.'); process.exitCode = 1 }

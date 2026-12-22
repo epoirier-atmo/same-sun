@@ -7,12 +7,15 @@ uniform float uRadius;      // px
 uniform vec2 uView;         // latitude, longitude at the center (radians)
 uniform vec2 uPlace;        // where the line starts: latitude, longitude (radians)
 uniform vec3 uDrop;         // where the first paint lands
+uniform vec3 uSun;     // toward the sun
+uniform float uNight;
 uniform float uPencil, uReveal, uWet, uStroke, uMirror, uInk, uCoastWidth;
 const int DOTS = 20;
 uniform vec3 uDotAt[DOTS];   // blooms on the line
 uniform vec2 uDotLook[DOTS]; // how far open, how big
 uniform float uWhite, uDepth, uEdge, uGrain, uGap, uSpill, uBrush, uLine, uShade;
 #ifdef FLAT
+uniform float uUnroll; // 1 is a globe, 0 is a flat map
 uniform vec2 uStrip; // half the width and height of the strip, radians
 #endif
 
@@ -62,7 +65,16 @@ void main() {
 #ifdef FLAT
   // A band of the map laid flat, all the way around. Only the report uses it.
   float r = 0.0;
+#ifdef UNROLL
+  // The globe peels open along the far meridian: the same projection, with less and less curve.
+  float uk = max(uUnroll, 1e-3);
+  float uy = asin(clamp(uk * xy.y, -1.0, 1.0)) / uk, wide = mix(1.0, cos(uy), uUnroll);
+  float ux = asin(clamp(uk * xy.x / max(wide, 1e-3), -1.0, 1.0)) / uk;
+  float rim = min(sin(uk * 1.5707963) / uk - abs(xy.y), wide * sin(min(uk * 3.1415927, 1.5707963)) / uk - abs(xy.x));
+  float strip = mix(rim, 1.0 - length(xy), ss(0.6, 1.0, uUnroll)) * U;
+#else
   float strip = min(uStrip.y - abs(xy.y), uStrip.x - abs(xy.x)) * U;
+#endif
 #else
   float r = length(xy);
 #endif
@@ -83,7 +95,16 @@ void main() {
   vec3 q = vec3(e.x, e.y * cl + z * sl, z * cl - e.y * sl);
   vec3 n = vec3(q.x * co + q.z * so, q.y, q.z * co - q.x * so);
 #ifdef FLAT
+#ifdef UNROLL
+  {
+    vec3 v = dirOf(vec2(uy, ux));
+    float t = uView.x * ss(0.0, 1.0, uUnroll), ct = cos(t), st = sin(t);
+    v = vec3(v.x, v.y * ct + v.z * st, v.z * ct - v.y * st);
+    n = vec3(v.x * co + v.z * so, v.y, v.z * co - v.x * so);
+  }
+#else
   n = dirOf(uView + xy.yx);
+#endif
 #endif
   vec3 P = n * U * max(r, inside ? 0.0 : r) / (inside ? max(r, 1e-6) : 1.0);
   if (inside) P = n * U;
@@ -124,10 +145,18 @@ void main() {
     float ls = min(coastDist(cs), disc + 2.0);
 
 #ifdef FLAT
+#ifdef UNROLL
+    float light = mix(0.72, clamp(-0.45 * xy.x + 0.5 * xy.y + 0.74 * sqrt(max(1.0 - dot(xy, xy), 0.0)), 0.0, 1.0), ss(0.4, 1.0, uUnroll));
+#else
     float light = 0.72;
+#endif
 #else
     float light = inside ? clamp(-0.45 * xy.x + 0.5 * xy.y + 0.74 * z, 0.0, 1.0) : clamp(dot(vec2(-0.45, 0.5), e), 0.0, 0.45);
 #endif
+
+    // By the real sun, the lit side is the day side.
+    float sunUp = dot(n, uSun);
+    light = mix(light, clamp(0.35 + 0.6 * sunUp, 0.0, 1.0), 0.75 * uNight);
 
     // ---- ocean ----
     float gap = (1.2 + max(fbm(P, 38.0, 30.0) - 0.3, -0.1) * 10.0) * mix(1.0, 0.5, wet) * uGap;
@@ -201,6 +230,13 @@ void main() {
     // ---- shadow side: one more wash of ink ----
     float sh = (0.60 - light) * U * 0.9 + (mid - 0.5) * 70.0;
     lay(wash(min(sh, rsd), 0.22 * ss(-2.0, 3.0, dsd) * uShade * ss(0.1, 0.6, 1.0 - light), 0.35 * uEdge, 6.0, 14.0), INK, 0.45);
+  }
+
+  // ---- night: one broad wash of Payne's grey, with twilight at its edge ----
+  if (uNight > 0.0 && inside) {
+    float dusk = -dot(n, uSun) * U + (fbm(P, 150.0, 101.0) - 0.5) * 70.0 + (fbm(P, 40.0, 102.0) - 0.5) * 22.0;
+    float dark = ss(-30.0, 190.0, dusk) * (0.86 + 0.3 * (fbm(P, 210.0, 103.0) - 0.5));
+    lay(uNight * ss(-4.0, 6.0, min(rsd, dsd)) * (0.66 * dark + wash(dusk, 0.10, 0.9 * uEdge, 3.0, 6.0)), INK, 0.4);
   }
 
   // ---- pencil ----

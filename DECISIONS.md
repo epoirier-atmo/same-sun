@@ -85,3 +85,17 @@ The owner chose GitHub Pages hosting. This replaces the local server in the orig
 - **Letter paper, no margins.** A4 also gives one page per page, with a thin white band at the top and bottom.
 - **The report's code loads only when someone asks for one.** First load is 1,658 KB, or 938 KB in low quality.
 - **The three Greek relatives and the twin appear in the report now.** Exploring them on the globe is still Phase 5.
+
+## Phase 5
+
+- **Photos of well known sights come right after the article's lead photo.** They are the lead photos of the most read Wikipedia articles within 4 to 12 km of a town. Popular also means crimes, battles and prisons, so an article has to be described as something to look at. One more request per town, and the page works without it. How often a photo is used on Wikipedia was tried first and was worse: it put a road intersection on top for Gainesville.
+- **Walk the line, relatives and the year dial start from the line screen.** The place page has "Walk the line" too, as in the mockup. The walk and the relatives have their own links. The year dial does not.
+- **The ground comes from ETOPO 2022 in one file per degree of latitude,** 101 KB each, 180 files. A walk reads one to three of them and nothing is loaded before that. Rows are 5 arc-minutes apart, about 6 miles.
+- **Shapes are softened for painting.** Each column takes the highest ground within about 15 arc-minutes, then is smoothed, or mountains would be thinner than a brush stroke. The sea floor is smoothed more. Numbers in the text use the original data.
+- **The two ridges behind the line are real too:** the ground about 70 and 150 miles to the north, drawn 16% and 32% taller so they show. A peak there is not on the line itself.
+- **Town heights are from GeoNames, the ground from ETOPO,** so a town in a valley can sit below the painted ground.
+- **Water is painted as deep as it is, to scale with itself but not with the mountains.** Land gets a pale wash below the line, as in the mockup. It means nothing.
+- **Names over the line** come from Natural Earth and show only when they fit. When there is no room for every town, home comes first, then the largest.
+- **The year dial keeps the time of day and changes the date.** Daylight on it is for the whole line. The night side is painted with the real position of the sun.
+- **The relatives give time by the sun,** not by the clock, because most of them are at sea.
+- **Distance to the sea is measured along the line,** west and east. Water has to be at least 100 miles wide to count.

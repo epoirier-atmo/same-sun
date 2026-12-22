@@ -2,10 +2,11 @@ import * as THREE from 'three'
 import common from '../shaders/common.glsl?raw'
 import globeFrag from '../shaders/globe.frag.glsl?raw'
 import paperFrag from '../shaders/paper.frag.glsl?raw'
+import ribbonFrag from '../shaders/ribbon.frag.glsl?raw'
 import splatFrag from '../shaders/splat.frag.glsl?raw'
 import splatVert from '../shaders/splat.vert.glsl?raw'
 import { camera, Pass, u } from './Pass'
-import { asset, type Dot, type Knob, type Paint, useUI } from './state'
+import { asset, scene, type Dot, type Ground, type Knob, type Paint, useUI } from './state'
 import { noiseVolume, paperTexture, splatGeometry } from './textures'
 
 const RAD = Math.PI / 180
@@ -17,7 +18,7 @@ const unit = (p: { lat: number; lon: number }): [number, number, number] => [Mat
 
 
 /** CSS pixels, origin top left. */
-export interface Layout { cx: number; cy: number; r: number; /** Where splatter may land: left, right, then half width and lowest edge of the search field. */ keep: [number, number, number, number]; /** A second globe, painting everything right of `split`. */ second?: { cx: number; cy: number; r: number; lat: number; lon: number; split: number; dot: number; drop: { lat: number; lon: number } }; /** Lay the map flat instead: half its width and height in radians. */ strip?: [number, number] }
+export interface Layout { cx: number; cy: number; r: number; /** Where splatter may land: left, right, then half width and lowest edge of the search field. */ keep: [number, number, number, number]; /** A second globe, painting everything right of `split`. */ second?: { cx: number; cy: number; r: number; lat: number; lon: number; split: number; dots: number[]; drop: { lat: number; lon: number } }; /** Lay the map flat instead: half its width and height in radians. */ strip?: [number, number]; /** The painted ground: the line's height on the page, and CSS pixels per degree and per meter. */ walk?: { base: number; ppd: number; tall: number } }
 
 export class Painter {
   private target = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, generateMipmaps: false })
@@ -48,9 +49,9 @@ export class Painter {
       return t
     }
     this.globe = new Pass(define + common + globeFrag, {
-      ...u('uCoast uGround uClimate uClimateMix uRadius uPencil uReveal uWet uStroke uMirror uInk uCoastWidth uWhite uDepth uEdge uGrain uGap uSpill uBrush uLine uShade', 'uCenter uView uPlace uStrip'),
+      ...u('uCoast uGround uClimate uClimateMix uRadius uPencil uReveal uWet uStroke uMirror uInk uCoastWidth uWhite uDepth uEdge uGrain uGap uSpill uBrush uLine uShade uNight uUnroll', 'uCenter uView uPlace uStrip'),
       uNoise,
-      uDrop: { value: new THREE.Vector3() },
+      uDrop: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(0, 0, 1) },
       uDotAt: { value: Array.from({ length: DOTS }, () => new THREE.Vector3()) },
       uDotLook: { value: Array.from({ length: DOTS }, () => new THREE.Vector2()) },
     })
@@ -74,10 +75,26 @@ export class Painter {
     return (this.climateAsked = this.map(`climate${this.low ? '-small' : ''}.webp`).then((t) => { this.globe.set('uClimate', t); this.climateReady = true }, () => { this.climateAsked = null }))
   }
 
+  private unrolling: Pass | null = null
+  private ribbon: Pass | null = null
+  private groundOf: Ground | null = null
+  /** Two more shaders, made ready before anyone starts walking so nothing stutters. */
+  prepareWalk() {
+    if (this.unrolling) return
+    const define = this.low ? '#define LOW\n' : ''
+    this.unrolling = new Pass(`${define}#define FLAT\n#define UNROLL\n${common}${globeFrag}`, this.globe.mat.uniforms) // the very same settings
+    this.ribbon = new Pass(define + common + ribbonFrag, {
+      ...u('uAt uPpd uBase uPx uLat uReveal uTall uClimateReady uEdge uLine', 'uSize'), uNoise: this.globe.mat.uniforms.uNoise, uClimate: this.globe.mat.uniforms.uClimate, uCoast: this.globe.mat.uniforms.uCoast,
+      uGround: { value: null }, uMark: { value: Array.from({ length: DOTS }, () => new THREE.Vector3()) },
+    })
+    for (const p of [this.unrolling, this.ribbon]) void this.gl.compileAsync(p.scene, camera).catch(() => {})
+  }
+
   dispose() {
     const shared = new Set<unknown>([noiseVolume(), paperTexture()]) // other painters use them too
     this.target.dispose()
-    for (const p of [this.globe, this.splat, this.paper]) {
+    for (const p of [this.globe, this.splat, this.paper, this.ribbon, this.unrolling]) {
+      if (!p) continue
       for (const u of Object.values(p.mat.uniforms)) if (u.value instanceof THREE.Texture && !shared.has(u.value)) u.value.dispose()
       p.mat.dispose()
     }
@@ -92,7 +109,10 @@ export class Painter {
     if (this.target.width !== tw || this.target.height !== th) this.target.setSize(tw, th)
     const s = tw / size.x
 
-    const g = this.globe, d = this.splat
+    const walk = layout.walk
+    if (walk || p.flat > 0) this.prepareWalk()
+    const g = p.flat > 0 && this.unrolling ? this.unrolling : this.globe, d = this.splat
+    g.set('uUnroll', 1 - p.flat); g.set('uNight', p.night); g.set('uSun', unit({ lat: p.sunLat, lon: p.sunLon }))
     g.set('uPlace', [p.lineLat * RAD, p.lineLon * RAD])
     g.set('uStroke', p.stroke); g.set('uMirror', p.mirror); g.set('uInk', p.ink)
     g.set('uWhite', k.white); g.set('uDepth', k.depth); g.set('uEdge', k.edge); g.set('uGap', k.gap)
@@ -110,7 +130,7 @@ export class Painter {
       g.set('uPencil', wash.pencil); g.set('uReveal', wash.reveal); g.set('uWet', wash.wet)
       const where = g.mat.uniforms.uDotAt.value as THREE.Vector3[], look = g.mat.uniforms.uDotLook.value as THREE.Vector2[]
       for (let i = 0; i < DOTS; i++) { const q = own[i]; look[i].set(q ? q.open : 0, q ? q.size : 0); if (q) where[i].set(...unit(q)) }
-      d.set('uCenter', center); d.set('uRadius', radius); d.set('uReveal', wash.reveal); d.set('uWet', wash.wet); d.set('uAmount', layout.strip ? 0 : 1 - p.compare)
+      d.set('uCenter', center); d.set('uRadius', radius); d.set('uReveal', wash.reveal); d.set('uWet', wash.wet); d.set('uAmount', layout.strip || p.flat > 0 ? 0 : 1 - p.compare)
       gl.render(g.scene, camera)
       gl.render(d.scene, camera)
     }
@@ -120,11 +140,28 @@ export class Painter {
       const x = Math.round(two.split * dpr * s)
       this.target.scissorTest = true
       this.target.scissor.set(0, 0, x, th); gl.setRenderTarget(this.target)
-      one(layout, p, p, dots.filter((q) => q.id !== two.dot), FIRST_DROP)
+      one(layout, p, p, dots.filter((q) => !two.dots.includes(q.id)), FIRST_DROP)
       this.target.scissor.set(x, 0, tw - x, th); gl.setRenderTarget(this.target)
-      one(two, two, { pencil: p.pencil2, reveal: p.reveal2, wet: p.wet2 }, dots.filter((q) => q.id === two.dot), two.drop)
+      one(two, two, { pencil: p.pencil2, reveal: p.reveal2, wet: p.wet2 }, dots.filter((q) => two.dots.includes(q.id)), two.drop)
       this.target.scissorTest = false; this.target.scissor.set(0, 0, tw, th)
-    } else one(layout, p, p, dots, FIRST_DROP)
+    } else if (!(walk && p.ribbon >= 1)) one(layout, p, p, dots, FIRST_DROP)
+    const { ground } = scene
+    if (walk && p.ribbon > 0 && ground && this.ribbon) {
+      const f = this.ribbon
+      if (this.groundOf !== ground) {
+        this.groundOf = ground
+        ;(f.mat.uniforms.uGround.value as THREE.Texture | null)?.dispose()
+        const t = new THREE.DataTexture(ground.cells, 2160, 2, THREE.RGBAFormat, THREE.FloatType)
+        t.needsUpdate = true
+        f.set('uGround', t)
+      }
+      f.set('uSize', [tw, th]); f.set('uAt', p.lon); f.set('uPpd', walk.ppd * dpr * s); f.set('uBase', (size.y - walk.base * dpr) * s)
+      f.set('uPx', 1.6 / (dpr * s)); f.set('uTall', walk.tall * dpr * s); f.set('uLat', ground.lat * RAD)
+      f.set('uReveal', p.ribbon); f.set('uClimateReady', this.climateReady ? 1 : 0); f.set('uEdge', k.edge / 2); f.set('uLine', k.line)
+      const marks = f.mat.uniforms.uMark.value as THREE.Vector3[], shown = dots.filter((q) => q.kind !== 'mirror')
+      for (let i = 0; i < DOTS; i++) { const q = shown[i]; if (q) marks[i].set((((((q.lon - p.lon) % 360) + 540) % 360) - 180) * walk.ppd * dpr * s, q.open, q.size); else marks[i].set(0, 0, 0) }
+      gl.render(f.scene, camera)
+    }
     gl.setRenderTarget(null)
 
     const paperScale = 2 / Math.max(dpr, 1) / (dpr < 1.5 ? 2 : 1)

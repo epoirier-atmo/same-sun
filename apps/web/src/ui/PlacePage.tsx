@@ -2,7 +2,7 @@ import { dayAt, formatHours, formatLat, formatLon, KOPPEN, polarDays, sunDay, ye
 import { useEffect, useRef, useState } from 'react'
 import { getArticle, getPhotos, getWeather, useLive, why } from '../live'
 import { useUI } from '../scene/state'
-import { biggestGap, choose, compare, report, type Spot, showLine, startOver, useJourney } from '../journey'
+import { biggestGap, choose, compare, report, type Spot, showLine, startOver, useJourney, walk } from '../journey'
 import { LOW_SUN, NoonSun, YearChart } from './Charts'
 import { nearWords } from './Line'
 import { Photos } from './Photos'
@@ -87,6 +87,7 @@ export function PlacePage() {
       <div className="actions">
         {isHome ? <>
           <button className="main" onClick={showLine}>Show who shares this sun</button>
+          <button onClick={() => void walk()}>Walk the line</button>
           <button onClick={report}>Make a report</button>
         </> : <>
           <button className="main" onClick={() => compare(p)}>Compare with {origin.id ? origin.name : 'the point'}</button>

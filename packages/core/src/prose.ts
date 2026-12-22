@@ -68,7 +68,8 @@ export function yearWords(c: Climate, f: Format): string[] {
 }
 
 /** Why two places under the same sun feel different. Says only what the numbers support. */
-export function whyWords(a: Described, b: Described, f: Format): string {
+export interface Sea { west: number; east: number }
+export function whyWords(a: Described, b: Described, f: Format, sea?: { a: Sea | null; b: Sea | null }): string {
   if (!a.climate || !b.climate) return ''
   const ya = yearly(a.climate), yb = yearly(b.climate), warmer = yb.meanC - ya.meanC, drier = ya.rainMm - yb.rainMm
   const swing = (c: Climate) => Math.max(...c.tempC) - Math.min(...c.tempC)
@@ -86,6 +87,17 @@ export function whyWords(a: Described, b: Described, f: Format): string {
   }
   const more = swing(b.climate) - swing(a.climate)
   if (Math.abs(more) >= 6) said.push(`Its seasons are ${more > 0 ? 'sharper' : 'gentler'}: ${f.gap(swing(b.climate))} between the coldest and warmest month, against ${f.gap(swing(a.climate))}. ${more > 0 ? 'That is typical far from the sea.' : 'That is typical near the sea, or close to the equator.'}`)
+  if (sea?.a && sea.b) {
+    const near = (s: Sea) => Math.min(s.west, s.east), da = near(sea.a), db = near(sea.b), shore = (s: Sea) => (s.west < s.east ? 'west' : 'east')
+    const at = (p: Described, d: number, s: Sea) => (d < 15 ? `${p.name} is on the sea` : `${p.name} is ${f.distance(d)} from the sea, to its ${shore(s)}`)
+    if (Math.max(da, db) >= 150 && Math.abs(da - db) >= 100) said.push(`Along the line, ${at(b, db, sea.b)}, and ${at(a, da, sea.a)}. The sea keeps winters mild and summers cool, and brings most of the rain.`)
+    else if (da < 150 && db < 150 && shore(sea.a) !== shore(sea.b)) said.push(`Both are near the sea, but on opposite sides of a continent: ${a.name} has it to the ${shore(sea.a)}, ${b.name} to the ${shore(sea.b)}. Currents and winds differ from one coast to the other.`)
+  }
+  // The belts of sinking air around 15 to 35 degrees, and the summer monsoon.
+  for (const [p, y] of [[a, ya], [b, yb]] as const) if (Math.abs(p.lat) >= 15 && Math.abs(p.lat) <= 35 && y.rainMm < 250) { said.push(`${p.name} lies in the desert belt, where dry air sinks for most of the year.`); break }
+  const summer = (p: Described) => { const r = p.climate!.rainMm, m = p.lat >= 0 ? [5, 6, 7, 8] : [11, 0, 1, 2]; return sum(m.map((i) => r[i])) / Math.max(1, sum(r)) }
+  const wet = summer(a) > summer(b) ? a : b, other = wet === a ? b : a
+  if (yearly(wet.climate!).rainMm >= 250 && summer(wet) >= 0.7 && summer(other) < 0.55) said.push(`${Math.round(summer(wet) * 100)}% of the rain in ${wet.name} falls in the four summer months.`)
   return said.join(' ')
 }
 

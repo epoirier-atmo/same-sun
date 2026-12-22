@@ -1,6 +1,7 @@
-import { contrast, type Contrast, dayAt, isMirror, type Photo as Shot, placedFrom, roundish, sunDay, todayWords, yearly } from '@same-sun/core'
+import { contrast, type Contrast, dayAt, isMirror, type Photo as Shot, placedFrom, roundish, sunDay, todayWords, whyWords, yearly } from '@same-sun/core'
 import { useEffect, useRef, useState } from 'react'
 import { open, type Spot, showLine, useJourney } from '../journey'
+import { seaFrom } from '../ground'
 import { photosOf, useLive, why } from '../live'
 import { useUI } from '../scene/state'
 import { CompareChart } from './Charts'
@@ -38,6 +39,14 @@ function Side({ p, seed, delay }: { p: Spot; seed: number; delay: number }) {
   )
 }
 
+/** The reasons the data can show. The ground files add how far the sea is. */
+function Why({ a, b }: { a: Spot; b: Spot }) {
+  const u = useUnits(), [asked, setAsked] = useState(false)
+  const [sea] = useLive(asked ? `sea ${a.id} ${b.id}` : null, () => Promise.all([seaFrom(a), seaFrom(b)]))
+  const text = whyWords(a, b, u, sea.state === 'ready' ? { a: sea.value[0], b: sea.value[1] } : undefined)
+  return <details className="why" onToggle={(e) => setAsked(e.currentTarget.open)}><summary>Why so different?</summary><p>{text}</p></details>
+}
+
 export function Compare() {
   const { origin: a, focus: b, halfWidth } = useJourney()
   const u = useUnits(), title = useRef<HTMLHeadingElement>(null)
@@ -57,7 +66,7 @@ export function Compare() {
       </div>
       <Side p={b} seed={2} delay={1.9} />
       <p className="today">{todayWords(today.a, today.b)}</p>
-      <div className="actions"><button onClick={showLine}>Back to the line</button><button onClick={() => open(b)}>About {b.name}</button></div>
+      <div className="actions"><button onClick={showLine}>Back to the line</button><button onClick={() => open(b)}>About {b.name}</button>{a.climate && b.climate && <Why a={a} b={b} />}</div>
     </section>
   )
 }

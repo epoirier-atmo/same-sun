@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { Vector2 } from 'three'
+import { useJourney } from '../journey'
 import { followers, layoutFor } from './layout'
 import { Painter } from './Painter'
 import { paint, scene, useUI } from './state'
@@ -36,6 +37,8 @@ export function Globe({ onReady }: { onReady: () => void }) {
   const quality = useUI((s) => s.quality)
   const painter = useMemo(() => new Painter(gl, quality === 'low'), [gl, quality])
   useEffect(() => () => painter.dispose(), [painter])
+  // The shaders for walking the line are compiled while nobody is waiting for them.
+  useEffect(() => useJourney.subscribe((s) => { if (s.view === 'line' && s.line.length) setTimeout(() => painter.prepareWalk(), 6500) }), [painter])
   const last = useRef('')
   const timer = useMemo(() => new GpuTimer(gl.getContext() as WebGL2RenderingContext), [gl])
   const spin = useRef({ held: false, vx: 0, vy: 0, idle: 9 })
@@ -51,7 +54,7 @@ export function Globe({ onReady }: { onReady: () => void }) {
     const move = (e: PointerEvent) => {
       if (!s.held) return
       const per = 57.3 / layoutFor(size.width, size.height).r
-      const dx = -(e.clientX - last[0]) * per, dy = (e.clientY - last[1]) * per
+      const dx = -(e.clientX - last[0]) * per, dy = paint.walk > 0.5 ? 0 : (e.clientY - last[1]) * per
       const dt = Math.max(1, e.timeStamp - last[2]) / 1000
       paint.lon += dx; paint.lat = Math.max(-80, Math.min(80, paint.lat + dy))
       s.vx = s.vx * 0.6 + (dx / dt) * 0.4; s.vy = s.vy * 0.6 + (dy / dt) * 0.4
@@ -61,6 +64,7 @@ export function Globe({ onReady }: { onReady: () => void }) {
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
       letGo()
+      if (paint.walk > 0.5) { paint.lon += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 57.3 / layoutFor(size.width, size.height).r; return }
       paint.zoom = Math.max(0.7, Math.min(4, paint.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016))))
     }
     el.addEventListener('wheel', wheel, { passive: false })
@@ -97,9 +101,9 @@ export function Globe({ onReady }: { onReady: () => void }) {
       if (Math.abs(full - d.size) < 0.002) d.size = full
     }
     const layout = layoutFor(size.width, size.height)
-    if (ui.close !== paint.zoom > 1.15) useUI.setState({ close: paint.zoom > 1.15 })
+    if (ui.close !== (paint.zoom > 1.15)) useUI.setState({ close: paint.zoom > 1.15 })
     // A still picture is not painted twice. Saves battery.
-    const look = [Object.values(paint), Object.values(ui.knobs), JSON.stringify(layout), scene.dots.map((d) => [d.id, d.open, d.size]), size.width, size.height, gl.getPixelRatio(), painter.version, quality].join()
+    const look = [Object.values(paint), Object.values(ui.knobs), JSON.stringify(layout), scene.dots.map((d) => [d.id, d.open, d.size]), scene.ground?.lat, size.width, size.height, gl.getPixelRatio(), painter.version, quality].join()
     if (look !== last.current) {
       last.current = look
       timer.begin()

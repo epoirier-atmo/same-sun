@@ -1,6 +1,6 @@
 import type { Climate } from './climate.ts'
 import { parseCoordinates } from './coords.ts'
-import { insideRings, type Point, type Ring } from './geo.ts'
+import { insideRings, type Point, type Ring, miles } from './geo.ts'
 import { type Candidate, chooseNeighbors, type Origin, WIDEN } from './neighbors.ts'
 
 /** Enough to list a place and to find the rest of it. */
@@ -169,6 +169,18 @@ export function openAtlas(load: (name: string) => Promise<unknown>) {
         }
       }
       return { places: chosen, halfWidth: used, widened: used > halfWidth }
+    },
+
+    /** The closest town of 15,000 people or more, or capital, however far away. */
+    async nearestTown(p: Point): Promise<{ place: PlaceName; miles: number } | null> {
+      const { file: f } = await names('names')
+      let best = -1, far = Infinity
+      for (let i = 0; i < f.n.length; i++) {
+        if (f.id[i] <= 0) continue
+        const d = miles(p, { lat: f.y[i] / 1e4, lon: f.x[i] / 1e4 })
+        if (d < far) { far = d; best = i }
+      }
+      return best < 0 ? null : { place: nameAt(f, best), miles: far }
     },
 
     /** The smallest named sea or ocean around a point. Null on land. */

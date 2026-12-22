@@ -1,8 +1,9 @@
-import { climateDistance, formatLat, formatLon, miles, openAtlas, type Place, type PlaceName, type Point, WIDEN, WIKI_ID } from '@same-sun/core'
+import { climateDistance, formatLat, formatLon, miles, openAtlas, type Place, type PlaceName, type Point, relatives, WIDEN, WIKI_ID } from '@same-sun/core'
+import { groundAlong } from './ground'
 import { create } from 'zustand'
 import { getArticle } from './live'
 import { asset, type Dot, scene } from './scene/state'
-import { arrive, backToLine, backToOpening, beside, besideView, visit } from './scene/timelines'
+import { arrive, backToLine, backToOpening, beside, besideView, nightfall, unroll, visit } from './scene/timelines'
 
 export const atlas = openAtlas(async (name) => {
   const r = await fetch(asset(`data/${name}.json`))
@@ -17,7 +18,7 @@ export interface Spot extends Place {
 export const LINE_WIDTH = WIDEN[0]
 
 interface Journey {
-  view: 'opening' | 'line' | 'place' | 'compare' | 'report'
+  view: 'opening' | 'line' | 'place' | 'compare' | 'report' | 'relatives' | 'walk'
   origin: Spot | null
   focus: Spot | null
   halfWidth: number
@@ -85,7 +86,7 @@ async function findLine() {
 const ref = (p: Point & { id: number }) => `${p.id}@${p.lat.toFixed(3)},${p.lon.toFixed(3)}`
 function address() {
   const { origin, focus, view } = get()
-  const hash = origin ? `#${ref(origin)}${view === 'report' ? '/report' : view === 'line' || !focus ? '' : `/${ref(focus)}${view === 'compare' ? '/compare' : ''}`}` : ''
+  const hash = origin ? `#${ref(origin)}${view === 'report' || view === 'relatives' || view === 'walk' ? `/${view}` : view === 'line' || !focus ? '' : `/${ref(focus)}${view === 'compare' ? '/compare' : ''}`}` : ''
   if (hash !== location.hash) history.pushState(null, '', hash || location.pathname + location.search)
 }
 
@@ -130,11 +131,43 @@ export function compare(p: Spot) {
   if (!origin || p.id === origin.id) return
   request++
   const from = besideView(origin), to = besideView(p)
-  scene.other = { id: p.id, lat: p.lat, lon: p.lon, dLat: to.lat - from.lat, dLon: to.lon - from.lon }
+  scene.other = { ids: [p.id], lat: p.lat, lon: p.lon, dLat: to.lat - from.lat, dLon: to.lon - from.lon }
   set({ view: 'compare', focus: p })
   placeDots(true)
   beside(origin)
   address()
+}
+/** Your three relatives, on two globes: this side of the planet, and the far one. */
+export function meetRelatives() {
+  const { origin } = get()
+  if (!origin) return
+  request++
+  const kin = relatives(origin), across = kin.perioikoi
+  scene.other = { ids: [KIN, KIN - 2], ...across, dLat: 0, dLon: 180 }
+  set({ view: 'relatives', focus: null })
+  const dot = (at: Point, id: number, kind: Dot['kind']): Dot => ({ id, name: '', lat: at.lat, lon: at.lon, kind, open: 0, size: 0.8 })
+  placeDots(true)
+  scene.dots = [scene.dots[0], dot(kin.perioikoi, KIN, 'line'), dot(kin.antoikoi, KIN - 1, 'mirror'), dot(kin.antipodes, KIN - 2, 'mirror')]
+  beside(origin, { lat: 0, lon: origin.lon })
+  address()
+}
+/** Numbers for blooms that are not places: perioikoi, antoikoi, antipodes. */
+export const KIN = -1e6
+/** Lays the globe flat and walks along the line. */
+export async function walk() {
+  const { origin } = get()
+  if (!origin) return
+  const mine = ++request
+  try {
+    const ground = await groundAlong(origin.lat)
+    if (mine !== request) return
+    scene.ground = ground
+    nightfall(false)
+    set({ view: 'walk', focus: null, error: null })
+    placeDots(true)
+    unroll(origin)
+    address()
+  } catch { if (mine === request) set({ error: NO_DATA }) }
 }
 export function report() {
   if (!get().origin) return
@@ -180,6 +213,8 @@ export async function follow() {
   if (!same) { const hash = location.hash; await choose(home as PlaceName); if (parts[1]) history.replaceState(null, '', hash) }
   if (closer) { try { const p = await find(closer); (parts[2] === 'compare' ? compare : open)(p) } catch { set({ error: NO_DATA }) } }
   else if (parts[1] === 'report') report()
+  else if (parts[1] === 'relatives') meetRelatives()
+  else if (parts[1] === 'walk') await walk()
   else if (same) showLine()
 }
 

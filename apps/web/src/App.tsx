@@ -10,6 +10,8 @@ import { Photo } from './ui/Photo'
 import { Labels } from './ui/Labels'
 import { Line } from './ui/Line'
 import { Compare } from './ui/Compare'
+import { Relatives } from './ui/Relatives'
+import { Walk } from './ui/Walk'
 import { PlacePage } from './ui/PlacePage'
 import { Search } from './ui/Search'
 import { Settings } from './ui/Settings'
@@ -56,6 +58,8 @@ export function App() {
           {view === 'line' && <Line />}
           {view === 'place' && <PlacePage />}
           {view === 'compare' && <Compare />}
+          {view === 'relatives' && <Relatives />}
+          {view === 'walk' && <Walk />}
           {view === 'opening' && error && <p className="oops" role="alert">{error}</p>}
           {failed && <p className="oops" role="alert">The globe could not be loaded. Check your connection and reload the page.</p>}
           <Settings />

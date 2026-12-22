@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { fromFile } from 'geotiff'
 import * as h5 from 'h5wasm/node'
 import { fetchFile, fetchFromZip, out } from './lib/download.mjs'
+import { KIND, lower, parts, tidy } from './lib/features.mjs'
 
 process.on('uncaughtException', (e) => { console.error(e.message); process.exit(1) })
 const NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson'
@@ -119,7 +120,6 @@ const inside = (x, y, rings) => {
     if (r[i][1] > y !== r[j][1] > y && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) v = !v
   return v
 }
-const parts = (g) => (g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates])
 const area = (r) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0) / 2)
 /** The point farthest from any shore: always inside, even for a crescent like Baikal. */
 function middle(g) {
@@ -142,14 +142,7 @@ function middle(g) {
   look(best[0] - dx, best[1] - dy, best[0] + dx, best[1] + dy, 8)
   return best
 }
-const tidy = (n) => (n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s'’(-])\p{L}/gu, (c) => c.toUpperCase()).replace(/\b(Of|The|De|Del|Du|Al)\b(?!$)/g, (w, _, at) => (at ? w.toLowerCase() : w)) : n).trim()
-const KIND = {
-  'Range/mtn': 'Mountains', Desert: 'Desert', Plateau: 'Plateau', Plain: 'Plain', Island: 'Island', 'Island group': 'Islands', 'Pen/cape': 'Cape', Peninsula: 'Peninsula',
-  Depression: 'Depression', Valley: 'Valley', Wetlands: 'Wetlands', Delta: 'Delta', Basin: 'Basin', Lowland: 'Lowland', Gorge: 'Gorge', Tundra: 'Tundra', Isthmus: 'Isthmus',
-  Foothills: 'Foothills', Geoarea: 'Region', Coast: 'Coast', Lake: 'Lake', 'Alkaline Lake': 'Lake', Reservoir: 'Reservoir', mountain: 'Mountain', 'mountain pass': 'Mountain pass', depression: 'Depression', plateau: 'Plateau', 'spot elevation': 'Peak',
-}
 let nextId = -1
-const lower = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k.toLowerCase(), v]))
 function addFeature(f, [lon, lat], note, elevation = null) {
   const p = lower(f.properties), kind = KIND[p.featurecla]
   if (!p.name || !kind) return

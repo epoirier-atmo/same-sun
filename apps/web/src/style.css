@@ -193,3 +193,33 @@ dialog h1 { font-size: 2.2rem; outline: 0; } dialog h2 { margin-top: 1.2rem; } d
   body:has(.desk) :is(.sheet, .labels, main, .debug, .bar, .ghost), body:has(.desk) #root > div:not(.desk) { display: none !important; }
   .desk { position: static; overflow: visible; background: none; }
 }
+
+.more { position: fixed; right: 2.2vw; bottom: 7.4vh; display: grid; justify-items: end; gap: 0.5rem; }
+.more button { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; } .more .main { margin-bottom: 0.3rem; padding: 0.55rem 1.05rem; border-radius: 4px; background: var(--ink); color: var(--paper); font-weight: 700; text-decoration: none; }
+.year { position: fixed; left: 60vw; bottom: 2.4vh; width: min(40vw, 38rem); transform: translateX(-50%); padding: 0.9rem 1.3rem 1rem; background: var(--paper); border: 1px solid #26334d40; border-radius: 4px; }
+.panel.line .year h2 { margin: 0 auto 0 0; font-size: 1.5rem; } .year .top { display: flex; align-items: baseline; gap: 1.1rem; } .panel.line .year .link { margin: 0; }
+.year input { display: block; width: 100%; height: 22px; margin: 0.4rem 0 0; appearance: none; background: none; cursor: pointer; }
+.year input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #2b3a57, #c9a05a 50%, #2b3a57); } .year input::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #2b3a57, #c9a05a 50%, #2b3a57); }
+.year input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: #c9a05a; border: 2px solid var(--ink); } .year input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #c9a05a; border: 2px solid var(--ink); }
+.months { display: grid; grid-template-columns: repeat(12, 1fr); text-align: center; font-size: 0.85rem; } .year p { margin-top: 0.35rem; }
+
+.kinfolk { grid-template-rows: 1fr; } .kinfolk .side { padding-top: 51vh; text-align: left; } .kinfolk .side h2 { font-size: 1.4rem; } .kinfolk article + article { margin-top: 2.2vh; } .kinfolk .middle { padding-top: 13vh; } .kinfolk .middle p + p { margin-top: 0.8rem; } .kinfolk .middle > p:not(.lede), .kinfolk .middle > h2 { text-align: left; } .kinfolk .middle h2 { margin: 7vh 0 0.6rem; font-size: 1.5rem; }
+.labels > span { position: absolute; left: 0; top: 0; padding: 0.1rem 0.5rem; background: var(--paper); border-radius: 3px; transition: opacity 0.3s; } .labels > span.home { font-weight: 700; }
+
+.why { position: relative; } .why summary { list-style: none; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; } .why summary::-webkit-details-marker { display: none; }
+.why { pointer-events: auto; } .why p { position: absolute; left: -4rem; bottom: 2.2rem; width: min(34rem, 80vw); padding: 1rem 1.2rem; text-align: left; background: #fbfaf6; border: 1px solid #26334d40; border-radius: 4px; box-shadow: 0 6px 22px #26334d1f; }
+
+section.walk { position: absolute; inset: 0; pointer-events: none !important; overflow: hidden; } section.walk button { pointer-events: auto; }
+section.walk header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 5.4vh 4.45vw 0; } section.walk h1 { font-size: 3.1rem; outline: 0; } section.walk header p { margin-top: 1.4vh; font-size: 1.1rem; } section.walk header .actions { flex: none; margin: 0; }
+.region { position: absolute; left: 0; top: 0; font: 400 1.35rem/1.2 var(--serif); white-space: nowrap; transition: opacity 0.3s; text-shadow: 0 0 6px var(--paper), 0 0 3px var(--paper); }
+.post { position: absolute; left: 0; top: 0; display: grid; justify-items: center; padding-top: 17.4vh; text-align: center; white-space: nowrap; line-height: 1.35; pointer-events: none !important; visibility: hidden; }
+.post::before { content: ''; position: absolute; top: 14px; left: 50%; width: 2px; height: calc(17.4vh - 18px); background: repeating-linear-gradient(var(--ink) 0 9px, #26334d99 9px 11px); opacity: 0.85; } .post b, .post span { pointer-events: auto; cursor: pointer; } .post b:hover { text-decoration: underline; }
+section.walk footer { position: absolute; left: 2.2vw; right: 9vw; bottom: 2.2vh; display: flex; gap: 2rem; }
+
+@media (max-width: 819px) {
+  .more { position: static; justify-items: start; margin: 1.8rem 0 1rem; gap: 0.9rem; }
+  .year { position: static; width: auto; transform: none; margin: 1.4rem 0; padding: 0.8rem 1rem; }
+  .kinfolk .side { padding-top: 0; } .kinfolk .middle { padding-top: 0; } .kinfolk .middle h2 { margin-top: 1.8rem; }
+  .why p { position: static; width: auto; margin-top: 0.6rem; } .beside > .actions { flex-wrap: wrap; }
+  section.walk header { flex-direction: column; padding: 1.2rem 20px 0; } section.walk h1 { font-size: 2.2rem; } .region { font-size: 1.1rem; } .post { font-size: 0.9rem; padding-top: 19vh; } .post::before { height: calc(19vh - 20px); } section.walk footer { flex-direction: column-reverse; gap: 0.5rem; left: 20px; right: 90px; }
+}

@@ -53,3 +53,10 @@ test('a stranger has to be stranger than the twin', () => {
   assert.deepEqual(farMatches(low, low.climate!, [near]), { twin: null, stranger: null })
 })
 test('the neighborhood does not count as far', () => assert.deepEqual(farFrom(low, [{ lat: 29.7, lon: -83 }, { lat: 29.7, lon: 91 }]).length, 1))
+describe('why, with the sea', () => {
+  const s = (west: number, east: number) => ({ west, east })
+  test('one inland, one on the coast', () => assert.match(whyWords(low, high, f, { a: s(900, 70), b: s(2400, 1840) }), /Hightown is 1840 miles from the sea, to its east, and Lowtown is 70 miles from the sea, to its east\. The sea keeps winters mild/))
+  test('opposite coasts', () => assert.match(whyWords(low, at('B', 29, 0, 60, year(20, 14, 100)), f, { a: s(900, 40), b: s(20, 2000) }), /opposite sides of a continent: Lowtown has it to the east, B to the west/))
+  test('no ground data, nothing said about the sea', () => assert.doesNotMatch(whyWords(low, high, f), /the sea,/))
+  test('desert belt and summer rain', () => { const w = whyWords(low, at('B', 25, 0, 60, year(20, 14, [0, 0, 0, 0, 5, 80, 90, 90, 60, 5, 0, 0])), f); assert.match(w, /98% of the rain in B falls in the four summer months|97% of the rain/); assert.match(whyWords(low, at('D', 25, 0, 60, year(25, 14, 2)), f), /D lies in the desert belt/) })
+})

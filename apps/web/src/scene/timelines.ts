@@ -9,7 +9,7 @@ const LINE = { stroke: 0, mirror: 0, bloom: 0 }
 const LINE_DONE = { stroke: 1, mirror: 1, bloom: 1 }
 
 // Separate timelines, so one can be interrupted without upsetting the others.
-const running: Partial<Record<'wash' | 'line' | 'camera' | 'frame' | 'second', gsap.core.Timeline>> = {}
+const running: Partial<Record<'wash' | 'line' | 'camera' | 'frame' | 'second' | 'roll' | 'night', gsap.core.Timeline>> = {}
 function fresh(name: keyof typeof running) { running[name]?.kill(); return (running[name] = gsap.timeline()) }
 /** Photos on the page add theirs here, so input can hurry them too. */
 export const extra = new Set<gsap.core.Timeline>()
@@ -44,9 +44,10 @@ export function paintLine(delay = 0) {
     .to(paint, { mirror: 1, duration: 2.6, ease: 'power1.inOut' }, delay + 2.1)
 }
 
-type Frame = 'opening' | 'line' | 'place' | 'compare'
+type Frame = 'opening' | 'line' | 'place' | 'compare' | 'walk'
 export function frameAs(f: Frame, duration = 1.6) {
-  const to = { opening: 0, line: 0, place: 0, compare: 0, [f]: 1 }
+  const to = { opening: 0, line: 0, place: 0, compare: 0, walk: 0, [f]: 1 }
+  if (f !== 'walk' && paint.flat > 0) rollUp()
   const t = fresh('frame')
   if (calm()) { Object.assign(paint, to); return t }
   return t.to(paint, { ...to, duration, ease: 'power2.inOut' })
@@ -101,12 +102,39 @@ export function arrive(o: View) {
 export function visit(p: View) { frameAs('place'); fly(fresh('camera'), closeView(p)) }
 /** The two globes of a comparison look straight at their own place. */
 export const besideView = (p: View): View => ({ lat: p.lat * 0.42, lon: p.lon })
-export function beside(o: View) {
-  frameAs('compare'); fly(fresh('camera'), besideView(o))
+export function beside(o: View, view = besideView(o)) {
+  frameAs('compare'); fly(fresh('camera'), view)
   const t = fresh('second'), done = { pencil2: 1, reveal2: 1, wet2: 0 }
   if (calm()) { Object.assign(paint, done); return }
   Object.assign(paint, { pencil2: 0, reveal2: 0, wet2: 1 })
   t.to(paint, { pencil2: 1, duration: 0.7, ease: 'power1.inOut' }, 0.5).to(paint, { reveal2: 1, duration: 1.5, ease: 'power1.in' }, 0.8).to(paint, { wet2: 0, duration: 1, ease: 'power2.inOut' }, 2.1)
+}
+/** The globe peels open into a map, and the ground along the line is painted over it. */
+export function unroll(o: View) {
+  // Home starts a fifth of the way in, with the road ahead of it.
+  const ahead = Math.min(150, innerWidth / 6.2) * 0.3
+  frameAs('walk', 2)
+  const t = fresh('roll'), cam = fresh('camera')
+  if (calm()) { Object.assign(paint, { flat: 1, ribbon: 1, lat: 0, lon: o.lon + ahead, zoom: 1 }); return }
+  const lon = paint.lon + shortest(paint.lon, o.lon + ahead)
+  cam.to(paint, { lon, zoom: 1, duration: 1.4, ease: 'power2.inOut' })
+  t.to(paint, { flat: 1, duration: 2, ease: 'power2.inOut' }, 0.1).to(paint, { ribbon: 1, duration: 1.5, ease: 'power1.in' }, 1.9)
+}
+function rollUp() {
+  const t = fresh('roll')
+  if (calm()) { Object.assign(paint, { flat: 0, ribbon: 0 }); return }
+  t.to(paint, { ribbon: 0, duration: 0.45, ease: 'power1.out' }).to(paint, { flat: 0, duration: 1.1, ease: 'power2.inOut' }, 0.3)
+}
+/** Walks along the line, in degrees. East is positive. */
+export function step(degrees: number) {
+  const t = fresh('camera')
+  if (calm()) { paint.lon += degrees; return }
+  t.to(paint, { lon: `+=${degrees}`, duration: 1.6, ease: 'power2.inOut' })
+}
+/** Paints the night side in, or lets it fade. */
+export function nightfall(on: boolean) {
+  if (calm()) { fresh('night'); paint.night = on ? 1 : 0; return }
+  fresh('night').to(paint, { night: on ? 1 : 0, duration: on ? 1.2 : 0.6, ease: 'power1.inOut' })
 }
 export function backToLine(o: View) { frameAs('line'); fly(fresh('camera'), lineView(o)) }
 export function backToOpening() {
@@ -117,7 +145,7 @@ export function backToOpening() {
 
 /** Any input hurries the paint along to its finished state. */
 export function hurry() {
-  const speed = { wash: 7, line: 5, camera: 5, frame: 3, second: 4 }
+  const speed = { wash: 7, line: 5, camera: 5, frame: 3, second: 4, roll: 3, night: 4 }
   for (const [name, t] of Object.entries(running)) if (t.isActive()) t.timeScale(speed[name as keyof typeof speed])
   for (const t of extra) if (t.isActive()) t.timeScale(3); else if (t.progress() === 1) extra.delete(t)
 }
