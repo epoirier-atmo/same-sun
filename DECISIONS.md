@@ -118,3 +118,12 @@ The owner chose GitHub Pages hosting. This replaces the local server in the orig
 - **A drag can start on a place name.** Only a tap opens it.
 - **On phones the four actions sit right under the headline,** and the year dial takes their place when it is open, so the night side stays in view.
 - **A place page on a phone keeps two buttons under the thumb.** Reports, search and settings are one step back, on the line.
+
+## Phones scroll the page
+
+- **On phones the page itself scrolls, not a panel inside it.** Safari only puts its bars away for the page. Tested in Safari on an iPhone 18 Pro Max simulator: the bars shrink upright and disappear sideways.
+- **The globe shrinks into the header as you read,** and a tap on the small one brings it back. Scrolling is the control, so there is no extra button for it.
+- **Sideways, the globe is on the left and the words on the right.** Any window up to 500 pixels high gets this layout.
+- **The canvas sits in a box that really is the size of the visible part.** With a clip-path, iPhones still gave touches on the hidden part to the globe, and the page would not scroll.
+- **Full screen is in Settings where the browser allows it.** iPhones do not allow it for pages, so there Settings explains Add to Home Screen, which opens without the browser around it.
+- **The site says it is light only,** so browsers do not darken the paper on their own.

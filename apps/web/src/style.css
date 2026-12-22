@@ -1,5 +1,5 @@
 /* Sizes follow the approved 1080 x 675 frames, and stop shrinking where text gets hard to read. */
-:root { --paper: #f4f3ee; --ink: #26334d; --line: #d9472b; --serif: 'Averia Serif Libre', Georgia, serif; font-size: clamp(15px, min(1.34vw, 2.15vh), 25px); color: var(--ink); background: var(--paper); }
+:root { color-scheme: only light; --paper: #f4f3ee; --ink: #26334d; --line: #d9472b; --serif: 'Averia Serif Libre', Georgia, serif; font-size: clamp(15px, min(1.34vw, 2.15vh), 25px); color: var(--ink); background: var(--paper); }
 * { box-sizing: border-box; }
 body { margin: 0; overflow: hidden; font: 400 1rem/1.42 'Alegreya Sans', sans-serif; font-variant-numeric: tabular-nums; }
 button, input, select { font: inherit; color: inherit; }
@@ -7,7 +7,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: l
 h1, h2 { margin: 0; font-family: var(--serif); font-weight: 400; line-height: 1.12; }
 h2 { font-size: 1.3rem; }
 p { margin: 0; }
-.sheet { position: fixed !important; inset: 0; touch-action: none; cursor: grab; }
+.stage { position: fixed; inset: 0; overflow: hidden; }
+.sheet { position: absolute !important; inset: 0; touch-action: none; cursor: grab; }
 .sheet:active { cursor: grabbing; }
 main { position: fixed; inset: 0; pointer-events: none; }
 main > *, main button, main input, main select { pointer-events: auto; }
@@ -131,24 +132,24 @@ dialog h1 { font-size: 2.2rem; outline: 0; } dialog h2 { margin-top: 1.2rem; } d
 .panel > *, .appear, .title, .search { animation: dry 0.5s 0.15s ease-out backwards; }
 .panel.place > * { animation-delay: 0.7s; }
 
-@media (max-width: 819px) {
+@media (max-width: 819px), (max-height: 500px) {
   :root { font-size: 16px; }
   .title { inset: 5vh 0 auto; }
   .search.opening { top: 15vh; } .try { bottom: 9vh; padding: 0 20px; }
-  .search.line { top: 12px; right: 16px; width: 55vw; min-width: 0; } .search.line ul { width: calc(100vw - 32px); }
-  .panel.line, .panel.place { left: 0; right: 0; top: 50dvh; width: auto; min-width: 0; padding: 2.6rem 20px 4rem; overscroll-behavior: contain; background: linear-gradient(transparent, var(--paper) 2.4rem) local, linear-gradient(transparent, var(--paper) 2.4rem); }
-  .brand { position: fixed; left: 20px; top: 16px; }
+  .search.line { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 16px; width: 55vw; min-width: 0; } .search.line ul { width: calc(100vw - 32px); }
+  .panel.line, .panel.place { width: auto; min-width: 0; padding: 0.8rem 20px 4rem; }
+  .brand { position: fixed; z-index: 2; left: 20px; top: calc(16px + env(safe-area-inset-top)); transition: opacity 0.2s; }
+  main.leaving .brand { opacity: 0; pointer-events: none; }
   .panel.line h1 { margin: 0 0 0.4rem; font-size: 2.6rem; }
   .panel.line .appear > .rows:first-child { margin-top: 1rem; }
   .rows button { padding: 0.6rem 0; }
   .panel.place h1 { font-size: 2.4rem; }
   .panel.place > .actions { position: static; margin: 1.4rem 0 0; padding: 0 0 3rem; }
-  .panel.place { mask-image: linear-gradient(transparent, #000 2rem); }
   .strip { gap: 0.8rem; aspect-ratio: auto; grid-template-rows: 58vw 40vw; } .strip.n3 { grid-template-columns: 1fr 1fr; } .strip.n3 > button:first-child { grid-column: 1 / -1; } .strip.n2 { grid-template-columns: 1fr; grid-template-rows: 58vw 58vw; } .strip.n1 { grid-template-rows: 58vw; }
   .week ul { grid-template-columns: repeat(4, 1fr); }
   dialog { padding: 1.2rem 20px; } .closer { padding: 1.6rem 24px 1rem; }
   .charts { grid-template-columns: 1fr; gap: 1.6rem; } .charts > div:last-child { max-width: 300px; }
-  .settings { right: 16px; bottom: 10px; padding: 0 6px; background: var(--paper); }
+  .settings { right: 16px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 0 6px; background: var(--paper); }
 }
 @media (prefers-reduced-motion: reduce) { .panel > *, .appear, .title, .search { animation-duration: 0.25s; animation-delay: 0s; } }
 .debug { position: fixed; left: 20px; z-index: 5; top: 88px; max-height: calc(100vh - 108px); width: 304px; overflow-y: auto; padding: 14px 16px; background: #fbfaf6f2; border: 1px solid #26334d33; border-radius: 6px; font-size: 14px; line-height: 1.35; }
@@ -183,14 +184,14 @@ dialog h1 { font-size: 2.2rem; outline: 0; } dialog h2 { margin-top: 1.2rem; } d
 .bar button:disabled { opacity: 0.5; cursor: default; }
 .making { padding: 30vh 1rem 0; text-align: center; font: 400 1.6rem var(--serif); }
 
-@media (max-width: 819px) {
-  .beside { display: block; top: 32dvh; overscroll-behavior: contain; padding: 1.4rem 20px 5rem; pointer-events: auto !important; background: var(--paper); mask-image: linear-gradient(transparent, #000 1.6rem); }
+@media (max-width: 819px), (max-height: 500px) {
+  .beside { display: block; padding: 0.6rem 20px 5rem; pointer-events: auto !important; }
   .side, .middle { padding-top: 0; margin-top: 1.4rem; } .beside .middle { margin-top: 0; } .beside { display: flex; flex-direction: column; justify-content: flex-start; } .beside > * { flex: none; } .beside > .actions { position: static; justify-content: center; margin-top: 1.6rem; } .middle { order: -1; }
   .middle h1 { font-size: min(1.9rem, 6.6vw); } .versus svg { max-height: none; } .side .shot { height: 52vw; }
 }
 @media print {
   body:has(.desk) { overflow: visible; background: none; }
-  body:has(.desk) :is(.sheet, .labels, main, .debug, .bar, .ghost), body:has(.desk) #root > div:not(.desk) { display: none !important; }
+  body:has(.desk) :is(.stage, .labels, main, .debug, .bar, .ghost), body:has(.desk) #root > div:not(.desk) { display: none !important; }
   .desk { position: static; overflow: visible; background: none; }
 }
 
@@ -216,7 +217,7 @@ section.walk header { display: flex; justify-content: space-between; align-items
 .post::before { content: ''; position: absolute; top: 14px; left: 50%; width: 2px; height: calc(17.4vh - 18px); background: repeating-linear-gradient(var(--ink) 0 9px, #26334d99 9px 11px); opacity: 0.85; } .post b, .post span { pointer-events: auto; cursor: pointer; } .post b:hover { text-decoration: underline; }
 section.walk footer { position: absolute; left: 2.2vw; right: 9vw; bottom: 2.2vh; display: flex; gap: 2rem; }
 
-@media (max-width: 819px) {
+@media (max-width: 819px), (max-height: 500px) {
   .more, main.close .more { position: static; grid-template-columns: 1fr 1fr; justify-items: stretch; margin: 1rem 0 0.4rem; padding: 0; gap: 0.6rem; }
   .more button, .more .main { margin: 0; padding: 0.7rem 0.4rem; text-align: center; text-decoration: none; border: 1.5px solid var(--ink); border-radius: 4px; }
   .turning > .lede, .turning > .more { display: none; } /* the dial takes their place, right under the globe */
@@ -235,7 +236,7 @@ section.walk footer { position: absolute; left: 2.2vw; right: 9vw; bottom: 2.2vh
 .for-readers caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 main.close .more { padding: 0.7rem 0.8rem; background: var(--paper); border-radius: 4px; }
 .oops.unpainted { max-width: 19rem; } main:not(.opening) > .oops.unpainted { left: 42vw; top: 42vh; bottom: auto; }
-@media (max-width: 819px) { main:not(.opening) > .oops.unpainted { left: 50%; top: 14vh; width: 80vw; } }
+@media (max-width: 819px), (max-height: 500px) { main:not(.opening) > .oops.unpainted { left: 50%; top: 14vh; width: 80vw; } }
 
 /* Fingers */
 html, body { overscroll-behavior: none; }
@@ -246,11 +247,42 @@ button, summary, label, a { touch-action: manipulation; -webkit-tap-highlight-co
   input:not([type='range']), select { font-size: max(16px, 1em); } /* or iPhones zoom the page in */
   .year input { height: 36px; } .year input::-webkit-slider-thumb { width: 30px; height: 30px; margin-top: -12px; }
 }
-@media (max-width: 819px) {
-  .panel.line, .panel.place, .beside { overflow-x: hidden; overflow-x: clip; overflow-y: auto; }
+@media (max-width: 819px), (max-height: 500px) {
   /* The way back stays under the thumb. The line has the rest: report, search and settings. */
   .panel.place { padding-bottom: 0; }
   .panel.place > .actions { position: sticky; bottom: 0; z-index: 3; flex-wrap: nowrap; margin: 1.4rem -20px 0; padding: 0.7rem 20px calc(0.8rem + env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid #26334d40; }
   .panel.place > .actions > :nth-child(n + 3) { display: none; } .panel.place > .actions > button { flex: 1 1 auto; text-align: center; }
-  main.place .settings { display: none; }
+  main:is(.place, .compare, .relatives, .land) .settings { display: none; }
 }
+
+/* Phones scroll the page itself, so the browser can put its own bars away. The globe lies on top of
+   the text and shrinks into a header as it goes. Its clip comes from scene/Globe.tsx. */
+.probe, .brow { display: none; } .mini { display: none; }
+@media (max-width: 819px), (max-height: 500px) {
+  body { overflow: visible; } html:has(dialog[open]), html:has(.desk) { overflow: hidden; }
+  .probe { display: block; position: fixed; left: 0; top: 0; width: 0; height: 100svh; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); box-sizing: content-box; }
+  /* Safari continues the color of a bar at the very top up behind the clock. */
+  .brow { display: block; position: fixed; z-index: 1; left: 0; right: 0; top: 0; height: 6px; background-color: var(--paper); pointer-events: none; }
+  .stage { z-index: 1; bottom: auto; right: auto; width: 100vw; height: 100lvh; }
+  .sheet { right: auto; bottom: auto; width: 100vw !important; height: 100lvh !important; }
+  .labels, main { z-index: 1; }
+  main:is(.line, .place, .compare, .relatives) { position: static; padding-top: 50svh; }
+  main:is(.compare, .relatives) { padding-top: 32svh; }
+  .panel.line, .panel.place, .panel.land, .beside { position: relative; inset: auto; overflow: visible; overflow-x: clip; min-height: 100lvh; }
+  main.line .settings { position: relative; right: auto; bottom: auto; margin: -3.4rem 16px 1.4rem auto; width: fit-content; }
+  .mini { display: block; position: fixed; z-index: 2; left: 0; right: 0; top: 0; height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 20px 0 76px; font: 400 1.35rem/1.1 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  main.line .mini { right: calc(55vw + 24px); padding-right: 0; font-size: 1.05rem; color: var(--line); }
+  main.tucked .mini { opacity: 1; pointer-events: auto; }
+}
+/* A phone on its side: globe on the left, words on the right, and only the words scroll. */
+@media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+  main:is(.line, .place, .compare, .relatives) { padding: 0 env(safe-area-inset-right) 0 50vw; }
+  .panel.line, .panel.place { padding-top: 1.1rem; } .panel.line { padding-top: 4.2rem; } .panel.line, .panel.place, .panel.land { min-height: 101lvh; }
+  .brand { left: calc(20px + env(safe-area-inset-left)); } .search.line { position: absolute; width: calc(50vw - 40px - env(safe-area-inset-right)); right: calc(20px + env(safe-area-inset-right)); } .search.line ul { width: 100%; }
+  .beside { min-height: 101lvh; } .title { inset: 2vh 0 auto; font-size: 2rem; } .search.opening { top: 14vh; } .try { bottom: 1vh; }
+  .strip { grid-template-rows: 28vw 19vw; } .strip.n2 { grid-template-rows: 28vw 28vw; } .strip.n1 { grid-template-rows: 28vw; } .side .shot { height: 24vw; }
+  .middle h1 { font-size: min(1.8rem, 3.3vw); }
+  section.walk header { flex-direction: row; padding: 0.8rem calc(20px + env(safe-area-inset-right)) 0 calc(20px + env(safe-area-inset-left)); } section.walk h1 { font-size: 1.6rem; } section.walk header p { margin-top: 0; font-size: 1rem; }
+  section.walk footer { flex-direction: row; left: calc(20px + env(safe-area-inset-left)); bottom: 0.4rem; }
+}
+.settings .tip { margin-top: 0.7rem; font-size: 0.92rem; }

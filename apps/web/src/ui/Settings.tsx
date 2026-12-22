@@ -1,7 +1,16 @@
 import { forgetSaved } from '../live'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Credits } from './Credits'
 import { KNOBS, remember, STYLE, useUI } from '../scene/state'
+
+/** iPhones have no full screen for pages, but a page on the Home Screen opens without the browser around it. */
+const canFill = document.fullscreenEnabled, alone = matchMedia('(display-mode: standalone)').matches, phone = matchMedia('(hover: none)').matches
+function FullScreen() {
+  const [full, setFull] = useState(!!document.fullscreenElement)
+  useEffect(() => { const f = () => setFull(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f) }, [])
+  if (canFill) return <button className="link" onClick={() => void (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})}>{full ? 'Leave full screen' : 'Full screen'}</button>
+  return phone && !alone ? <p className="tip">For a full screen, open the browser’s Share menu and choose Add to Home Screen.</p> : null
+}
 
 export function Settings() {
   const { metric, quality, knobs, set, reset } = useUI()
@@ -30,6 +39,7 @@ export function Settings() {
           <button className="link" onClick={reset}>Back to the original look</button>
         </details>
         <p className="keys">Keys: arrows turn the globe, + and - zoom, Esc goes back.</p>
+        <FullScreen />
         <button className="link" onClick={() => void forgetSaved().then(() => setCleared(true))}>{cleared ? 'Cleared' : 'Clear saved photos and weather'}</button>
         <button className="link" onClick={() => setCredits(true)}>Credits and sources</button>
       </div>

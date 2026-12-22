@@ -70,6 +70,10 @@ interface UI {
   failed: boolean
   /** The globe has been pulled in close enough to run under the text. */
   close: boolean
+  /** On a phone, scrolled far enough that the globe is a small one in the header. */
+  tucked: boolean
+  /** The globe has begun to shrink, so what sits beside it steps aside. */
+  leaving: boolean
   knobs: Record<Knob, number>
   debug: boolean
   auto: boolean
@@ -98,6 +102,8 @@ export const useUI = create<UI>((set) => ({
   metric: recall('units') === 'metric',
   failed: false,
   close: false,
+  tucked: false,
+  leaving: false,
   knobs: { ...knobDefaults, ...savedStyle() },
   debug: query.has('debug'),
   auto: !query.has('still'),

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { crossed } from '../ground'
 import { atlas, open, showLine, useJourney } from '../journey'
 import { useLive } from '../live'
-import { followers, layoutFor } from '../scene/layout'
+import { followers, layoutFor, sheet } from '../scene/layout'
 import { paint, scene } from '../scene/state'
 import { step } from '../scene/timelines'
 import { useUnits } from './units'
@@ -23,7 +23,7 @@ export function Walk() {
   const stretches = names.state === 'ready' ? names.value : []
   const places = useMemo(() => (origin ? [origin as Place, ...[...line].sort((a, b) => b.population - a.population)] : []), [origin, line])
   const facts = useMemo(() => scene.ground && lineFacts(scene.ground.line), [origin])
-  const span = () => innerWidth / layoutFor(innerWidth, innerHeight).walk!.ppd
+  const span = () => sheet.w / layoutFor(sheet.w, sheet.h).walk!.ppd
   const go = (dir: 1 | -1) => step(dir * span() * 0.6)
   useEffect(() => { title.current?.focus({ preventScroll: true }) }, [])
   useEffect(() => {
@@ -34,7 +34,7 @@ export function Walk() {
   useEffect(() => {
     let last = ''
     const follow = () => {
-      const w = innerWidth, at = layoutFor(w, innerHeight).walk
+      const w = sheet.w, at = layoutFor(w, sheet.h).walk
       // The words wait for bare paper: over the unrolling map they could not be read.
       if (root.current) root.current.style.opacity = String(Math.max(0, Math.min(1, paint.ribbon * 4 - 2.6)))
       const shown = at && paint.ribbon > 0.75, half = at ? w / at.ppd / 2 : 0
@@ -59,7 +59,7 @@ export function Walk() {
           const middle = (s.west + s.east) / 2, o = offset(paint.lon, { lon: middle }), a = Math.max(-half, o - (s.east - s.west) / 2), b = Math.min(half, o + (s.east - s.west) / 2)
           const wide = el.offsetWidth, x = w / 2 + ((a + b) / 2) * at.ppd, room = (b - a) * at.ppd
           if (room > wide * (s.sea ? 1.1 : 0.75) && x - wide / 2 > 8 && x + wide / 2 < w - 8) {
-            const reach = (wide / 2 + 8) / at.ppd, y = Math.max(innerHeight * 0.19, at.base - Math.max(s.sea ? 26 : 40, crest(paint.lon + (a + b) / 2 - reach, paint.lon + (a + b) / 2 + reach) * at.tall + 22) - el.offsetHeight)
+            const reach = (wide / 2 + 8) / at.ppd, y = Math.max(sheet.small * 0.19, at.base - Math.max(s.sea ? 26 : 40, crest(paint.lon + (a + b) / 2 - reach, paint.lon + (a + b) / 2 + reach) * at.tall + 22) - el.offsetHeight)
             const box: [number, number, number, number] = [x - wide / 2 - 12, y - 2, x + wide / 2 + 12, y + el.offsetHeight + 2]
             fits = !put.some((q) => box[0] < q[2] && q[0] < box[2] && box[1] < q[3] && q[1] < box[3])
             if (fits) { put.push(box); el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateX(-50%)` }

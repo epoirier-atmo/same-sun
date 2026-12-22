@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { atlas, barePoint, compare, KIN, open, showLine, type Spot, useJourney } from '../journey'
 import { useLive } from '../live'
 import { followers, project } from '../scene/layout'
-import { paint, scene } from '../scene/state'
+import { paint, scene, useUI } from '../scene/state'
 import { nearWords } from './Line'
 import { useUnits } from './units'
 
@@ -42,7 +42,7 @@ export function Relatives() {
         const el = names.current[i], d = scene.dots.find((q) => q.id === id), globe = i < 2 ? at : at.second
         if (!el) return
         const s = d && globe && project(d.lat, d.lon, globe, i < 2 ? paint : at.second)
-        el.style.opacity = d && s && s.z > 0 && d.open > 0.3 && paint.compare > 0.9 ? '1' : '0'
+        el.style.opacity = d && s && s.z > 0 && d.open > 0.3 && paint.compare > 0.9 && !useUI.getState().tucked ? '1' : '0'
         if (s) el.style.transform = `translate(${s.x.toFixed(1)}px, ${(s.y + ((i % 2 === 0) === up ? -34 : 14)).toFixed(1)}px) translateX(-50%)`
       })
     }

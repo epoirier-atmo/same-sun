@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { followers, narrow, project } from '../scene/layout'
-import { type Dot, scene } from '../scene/state'
+import { followers, project, room, sheet } from '../scene/layout'
+import { type Dot, paint, scene, useUI } from '../scene/state'
 import { open, atlas, useJourney } from '../journey'
 
 const pickDot = (d: Dot) => { const { origin } = useJourney.getState(); if (d.kind === 'home') { if (origin) open(origin) } else void atlas.get(d).then((p) => p && open(p), () => {}) }
@@ -18,19 +18,20 @@ export function Labels() {
     const follow = (at: Parameters<typeof project>[2]) => {
       const taken: Box[] = []
       const order = [...scene.dots].sort((a, b) => rank(b) - rank(a))
-      const small = narrow(innerWidth)
+      const small = sheet.kind !== 'desk', words = paint.line + paint.place
+      const low = sheet.kind === 'tall' ? room().now - 6 : 1e5, right = sheet.kind === 'wide' ? sheet.w * (1 - 0.5 * words) : sheet.w
       let shown = 0
       for (const d of order) {
         const it = items.current.get(d.id)
         if (!it) continue
         const s = project(d.lat, d.lon, at)
-        const wanted = d.open > 0.3 && s.z > 0.1 && (view === 'line' ? !small || shown < 4 : d.id === scene.focus)
+        const wanted = !useUI.getState().tucked && d.open > 0.3 && s.z > 0.1 && (view === 'line' ? !small || shown < 4 : d.id === scene.focus)
         let place: Box | null = null
         if (wanted) {
           if (!it.w) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight }
           const { w, h } = it, up = 16 + d.size * 8
           const sides: Box[] = ([[14, -up - h], [-14 - w, -up - h], [14, up], [-14 - w, up], [-w / 2, -up - h - 14]] as const).map(([dx, dy]) => [s.x + dx, s.y + dy, s.x + dx + w, s.y + dy + h])
-          const fits = (b: Box) => b[0] > 4 && b[2] < innerWidth - 4 && b[1] > 4 && !taken.some((t) => hit(b, t))
+          const fits = (b: Box) => b[0] > 4 && b[2] < right - 4 && b[1] > 4 && b[3] < low && !taken.some((t) => hit(b, t))
           // Keep the side it had, so labels do not hop about.
           const side = fits(sides[it.side]) ? it.side : sides.findIndex(fits)
           if (side >= 0) { it.side = side; place = sides[side] }

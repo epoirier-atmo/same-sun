@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { Vector2 } from 'three'
 import { useJourney } from '../journey'
-import { followers, layoutFor } from './layout'
+import { followers, layoutFor, measureSheet, room, sheet } from './layout'
 import { Painter } from './Painter'
 import { paint, scene, useUI } from './state'
 import { calm, letGo } from './timelines'
@@ -95,7 +95,40 @@ export function Globe({ onReady }: { onReady: () => void }) {
     }
   }, [gl, size])
 
+  useEffect(() => {
+    const measure = () => measureSheet(size.width, size.height)
+    measure()
+    addEventListener('resize', measure)
+    return () => removeEventListener('resize', measure)
+  }, [size])
+  const cut = useRef('')
+  /** The globe keeps to its own part of a phone, so everything else belongs to the scrolling words. */
+  const makeRoom = (dt: number) => {
+    const most = document.documentElement.scrollHeight > innerHeight + 1 ? Math.max(0, scrollY) : 0
+    if (sheet.glide) { sheet.y += (most - sheet.y) * (calm() ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(most - sheet.y) < 1) sheet.glide = false }
+    else sheet.y = most
+    const words = paint.line + paint.place + paint.compare
+    let width = '', height = '', mask = '', tucked = false, leaving = false
+    if (sheet.kind === 'tall') {
+      const { now, open } = room()
+      tucked = open < 0.12; leaving = open < 0.88
+      if (words > 0.02) { height = `${now.toFixed(1)}px`; mask = `linear-gradient(#000 ${(now - 14).toFixed(1)}px, transparent ${now.toFixed(1)}px)` }
+    } else if (sheet.kind === 'wide' && words > 0.02) {
+      const now = sheet.w * (1 - 0.5 * words)
+      width = `${now.toFixed(1)}px`; mask = `linear-gradient(90deg, #000 ${(now - 18).toFixed(1)}px, transparent ${now.toFixed(1)}px)`
+    }
+    if (width + height !== cut.current) {
+      cut.current = width + height
+      // A box of that size, not a clip-path: iPhones would still give touches on the hidden part to the globe.
+      const el = gl.domElement.closest<HTMLElement>('.stage')
+      if (el) { el.style.width = width; el.style.height = height; el.style.maskImage = mask; el.style.webkitMaskImage = mask }
+    }
+    const ui = useUI.getState()
+    if (ui.tucked !== tucked || ui.leaving !== leaving) useUI.setState({ tucked, leaving })
+  }
+
   useFrame((_, dt) => {
+    makeRoom(dt)
     const ui = useUI.getState()
     const s = spin.current
     const step = Math.min(dt, 0.05)

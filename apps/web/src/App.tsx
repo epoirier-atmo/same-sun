@@ -1,9 +1,11 @@
 import { Canvas } from '@react-three/fiber'
-import { lazy, Suspense, useCallback, useEffect, useRef } from 'react'
+import { formatLat } from '@same-sun/core'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { atlas, follow, showLine, useJourney } from './journey'
 import { Globe } from './scene/Globe'
+import { sheet } from './scene/layout'
 import { paint, still, useUI } from './scene/state'
-import { hurry, paintGlobe, turn } from './scene/timelines'
+import { calm, hurry, paintGlobe, turn } from './scene/timelines'
 import { PaintFilters } from './ui/Charts'
 import { DebugPanel } from './ui/DebugPanel'
 import { Photo } from './ui/Photo'
@@ -36,7 +38,9 @@ const TURNS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight
 export function App() {
   const view = useJourney((s) => s.view), error = useJourney((s) => s.error)
   const quality = useUI((s) => s.quality), failed = useUI((s) => s.failed), close = useUI((s) => s.close)
-  const started = useRef(false)
+  const started = useRef(false), tucked = useUI((s) => s.tucked), leaving = useUI((s) => s.leaving), origin = useJourney((s) => s.origin), focus = useJourney((s) => s.focus)
+  // A new page starts at the top, and the globe eases back to its full size.
+  useLayoutEffect(() => { if (scrollY > 0) { sheet.glide = true; scrollTo(0, 0) } }, [view, origin?.id, focus?.id])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -68,17 +72,19 @@ export function App() {
   useEffect(() => { if (!canPaint) ready() }, [ready])
   return (
     <>
-      {canPaint && <Canvas className="sheet" flat linear dpr={quality === 'low' ? [1, 1.25] : [1, 2]} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }} resize={{ debounce: 0 }}>
+      {canPaint && <div className="stage"><Canvas className="sheet" flat linear dpr={quality === 'low' ? [1, 1.25] : [1, 2]} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }} resize={{ debounce: 0 }}>
         <Globe onReady={ready} />
-      </Canvas>}
+      </Canvas></div>}
       {import.meta.env.DEV && still === 'photo' && <div className="sample"><Photo seed={1} onFail={() => console.error('Run npm run setup for the sample photo')} photo={{ src: __SAMPLE__, title: 'Sample', page: '', width: 1024, height: 683, author: 'danielbuechele', license: 'CC BY 2.0', licenseUrl: null, caption: null }} /></div>}
+      <div className="probe" aria-hidden="true" /><div className="brow" aria-hidden="true" />
       {!still && <>
         <PaintFilters />
         <Labels />
         {(view === 'opening' || view === 'line') && <div className="turner" tabIndex={0} role="group" aria-label="Globe. Arrow keys turn it, plus and minus zoom." />}
-        <main className={`${view}${close ? ' close' : ''}`}>
+        <main className={`${view}${close ? ' close' : ''}${tucked ? ' tucked' : ''}${leaving ? ' leaving' : ''}`}>
           {view === 'opening' && <h1 className="title">Same Sun</h1>}
           <Search />
+          {origin && ['line', 'place', 'compare', 'relatives'].includes(view) && <button className="mini" tabIndex={tucked ? 0 : -1} aria-hidden={!tucked} title="Bring the globe back" onClick={() => scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' })}>{view === 'line' ? formatLat(origin.lat) : view === 'place' ? focus?.name : <span className="for-readers">Bring the globe back</span>}</button>}
           {view === 'line' && <Line />}
           {view === 'place' && <PlacePage />}
           {view === 'compare' && <Compare />}
