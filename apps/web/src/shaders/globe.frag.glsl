@@ -1,4 +1,6 @@
 uniform sampler2D uCoast;   // near distance, far distance, ice
+uniform sampler2D uClimate; // dryness, lushness, ice, from climate classes
+uniform float uClimateMix;
 uniform sampler2D uGround;  // height, lit slope, dryness
 uniform vec2 uCenter;       // px, from bottom left
 uniform float uRadius;      // px
@@ -125,8 +127,15 @@ void main() {
       float snow = ss(0.35, 0.75, cs.b + (m2 - 0.5) * 0.35);
       float belt = exp(-pow((abs(asin(n.y)) - 0.42) / 0.2, 2.0));
       float dry = clamp(gd.b * 0.95 + 0.22 * belt * gd.r + 0.55 * (gd.r - 0.35) + 0.35 * (mid - 0.5), 0.0, 1.0);
-      float green = (1.0 - dry) * (1.0 - snow);
-      float warm = ss(0.45, 0.8, warmN);
+      // Same paint, colored by real climate classes instead.
+      vec3 cl3 = textureLod(uClimate, uv, max(lod - 1.0, 0.0)).rgb;
+      float dryC = clamp(cl3.r * 1.02 + 0.3 * (mid - 0.5) + 0.12 * (m2 - 0.5), 0.0, 1.0);
+      float bareGround = (1.0 - cl3.g) * (1.0 - ss(0.55, 0.85, cl3.r)); // tundra: thin color, not sand
+      dry = mix(dry, dryC, uClimateMix);
+      float lush = mix(1.0, 0.45 + 0.85 * cl3.g, uClimateMix);
+      snow = mix(snow, max(snow, ss(0.35, 0.75, cl3.b + (m2 - 0.5) * 0.3)), uClimateMix);
+      float green = (1.0 - dry) * (1.0 - snow) * lush;
+      float warm = ss(0.45, 0.8, warmN) * mix(1.0, 0.35 + 0.9 * cl3.r, uClimateMix);
       float bare = 1.0 - snow;
       const float LG = 0.7;
       float ls1 = max(1.2, px * 0.8);
@@ -136,6 +145,9 @@ void main() {
       lay(wash(lsd, LG * green * 0.3 * big, 0.2, 3.0, ls1), OCH, 0.35);
       lay(wash(min((green * m2 - 0.42) * 90.0, lsd - 2.0), LG * 0.26, 0.8 * uEdge, 2.2, max(0.9, px)), SAP, 0.35);
       lay(wash(min((gd.r - 0.42 + 0.3 * (m2 - 0.5)) * 160.0, lsd - 2.0), LG * bare * 0.19, 0.9 * uEdge, 2.4, max(1.0, px)), UMB, 0.5);
+      // Rainforest gets a second, bluer green. Tundra gets a thin grey-brown.
+      lay(wash(lsd - 2.0, uClimateMix * bare * 0.2 * ss(0.72, 1.0, cl3.g) * (0.5 + m2), 0.6 * uEdge, 3.0, ls1), DEEP * 0.45 + SAP * 0.6, 0.35);
+      lay(ss(0.0, 4.0, lsd) * uClimateMix * bare * 0.12 * bareGround * (0.5 + mid), UMB, 0.5);
       // Loaded-brush strokes running down the slopes, northeast to southwest.
       vec3 east = normalize(vec3(n.z, 0.0, -n.x) + vec3(1e-5, 0.0, 0.0));
       vec3 dir = normalize(east + cross(n, east) * 1.15);
@@ -144,7 +156,7 @@ void main() {
       streak = streak / 7.0 - 0.5;
       float gather = ss(0.25, 0.8, fbm(P, 95.0, 52.0)) + 0.8 * ss(0.3, 0.7, gd.r);
       float hs = clamp((gd.g - 0.5) * 2.4, -0.4, 1.0) + streak * 3.1 * uBrush + 0.24 * (gather - 0.62) - 0.05 * gd.b;
-      lay(ss(0.10, 0.36, hs) * ss(0.0, 4.0, lsd) * bare * mix(0.36, 0.28, wet) * (1.0 - 0.6 * gd.b) * (0.7 + 0.9 * abs(ss(0.10, 0.24, hs) - ss(0.2, 0.5, hs))), UMB, 0.5);
+      lay(ss(0.10, 0.36, hs) * ss(0.0, 4.0, lsd) * bare * mix(0.36, 0.28, wet) * (1.0 - 0.6 * mix(gd.b, ss(0.7, 1.0, cl3.r), uClimateMix)) * (0.7 + 0.9 * abs(ss(0.10, 0.24, hs) - ss(0.2, 0.5, hs))), UMB, 0.5);
       lay(snow * 0.13 * ss(0.0, 4.0, lsd) * mid, CER, 0.4);
     }
 

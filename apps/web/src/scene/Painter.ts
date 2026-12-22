@@ -66,7 +66,7 @@ export class Painter {
       return t
     }
     this.globe = new Pass(common + globeFrag, {
-      ...u('uCoast uGround uRadius uPencil uReveal uWet uStroke uMirror uBloom uWhite uDepth uEdge uGrain uGap uSpill uBrush uLine uShade', 'uCenter uView uPlace'),
+      ...u('uCoast uGround uClimate uClimateMix uRadius uPencil uReveal uWet uStroke uMirror uBloom uWhite uDepth uEdge uGrain uGap uSpill uBrush uLine uShade', 'uCenter uView uPlace'),
       uNoise,
     })
     this.splat = new Pass(common + splatFrag, { ...u('uRadius uReveal uWet uAmount', 'uCenter uScreen'), uNoise }, {
@@ -81,6 +81,7 @@ export class Painter {
     this.loaded = Promise.all([
       map('/coast.png').then((t) => this.globe.set('uCoast', t)),
       map('/ground.png').then((t) => this.globe.set('uGround', t)),
+      map('/climate.png').then((t) => this.globe.set('uClimate', t)),
       map('/sample-photo.jpg', true).then((t) => this.preparePhoto(t)),
     ])
   }
@@ -124,7 +125,7 @@ export class Painter {
     g.set('uPencil', p.pencil); g.set('uReveal', p.reveal); g.set('uWet', p.wet)
     g.set('uStroke', p.stroke); g.set('uMirror', p.mirror); g.set('uBloom', p.bloom)
     g.set('uWhite', k.white); g.set('uDepth', k.depth); g.set('uEdge', k.edge); g.set('uGap', k.gap)
-    g.set('uSpill', k.spill); g.set('uBrush', k.brush); g.set('uLine', k.line); g.set('uShade', k.shade)
+    g.set('uSpill', k.spill); g.set('uBrush', k.brush); g.set('uLine', k.line); g.set('uShade', k.shade); g.set('uClimateMix', k.climate)
     g.set('uGrain', k.grain * (1 - k.paperGrain))
     const d = this.splat
     d.set('uCenter', center); d.set('uScreen', [tw, th]); d.set('uRadius', radius)

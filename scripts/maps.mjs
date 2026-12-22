@@ -1,8 +1,9 @@
 // Bakes the textures the globe needs into data/build/web. Run through `npm run setup`.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fromFile } from 'geotiff'
 import sharp from 'sharp'
-import { fetchFile, out as built, raw } from './lib/download.mjs'
+import { fetchFile, fetchFromZip, out as built, raw } from './lib/download.mjs'
 
 process.on('uncaughtException', (e) => { console.error(e.message); process.exit(1) })
 const out = join(built, 'web') // the only folder the web app serves
@@ -180,5 +181,36 @@ const byte = (v) => Math.round(clamp(v) * 255)
     px[i * 3 + 2] = byte(drySoft[i])
   }
   await sharp(px, { raw: { width: W, height: H, channels: 3 } }).png({ compressionLevel: 7 }).toFile(join(out, 'ground.png'))
+}
+// ---- climate.png: dryness, lushness, ice, from Köppen-Geiger classes --------
+{
+  console.log('Reading climate classes ...')
+  const tif = await fetchFromZip('koppen-0p1.tif', 'https://ndownloader.figshare.com/files/61012822', '1991_2020/koppen_geiger_0p1.tif')
+  const image = await (await fromFile(tif)).getImage()
+  const W = image.getWidth(), H = image.getHeight()
+  const [classes] = await image.readRasters()
+  // How much ochre, and how much green, a painter would reach for. Order follows legend.txt.
+  const LOOK = [
+    [0, 1], [0, 0.95], [0.3, 0.6], [1, 0], [0.92, 0.03], [0.72, 0.25], [0.66, 0.3], // Af Am Aw BWh BWk BSh BSk
+    [0.5, 0.42], [0.36, 0.58], [0.4, 0.4], [0.2, 0.7], [0.26, 0.6], [0.36, 0.4], [0.06, 0.85], [0.04, 0.8], [0.2, 0.5], // C
+    [0.5, 0.4], [0.4, 0.5], [0.35, 0.45], [0.4, 0.35], [0.3, 0.55], [0.2, 0.62], [0.28, 0.5], [0.35, 0.4], [0.14, 0.7], [0.08, 0.76], [0.12, 0.68], [0.3, 0.45], // D
+    [0.5, 0.12], [0, 0], // ET EF
+  ]
+  const layer = () => new Float32Array(W * H)
+  const known = layer(), dry = layer(), lush = layer(), ice = layer()
+  for (let i = 0; i < known.length; i++) {
+    const k = classes[i]
+    if (!(k >= 1 && k <= 30)) continue
+    known[i] = 1; [dry[i], lush[i]] = LOOK[k - 1]; ice[i] = k === 30 ? 1 : 0
+  }
+  // Soften borders so colors run together, without the sea thinning the coasts.
+  // A second, wider pass fills in small islands and gaps.
+  const near = blur(known, W, H, 4, 3), wide = blur(known, W, H, 24, 2)
+  const px = Buffer.alloc(W * H * 3)
+  for (const [c, l] of [dry, lush, ice].entries()) {
+    const a = blur(l, W, H, 4, 3), b = blur(l, W, H, 24, 2)
+    for (let i = 0; i < l.length; i++) px[i * 3 + c] = byte(near[i] > 0.02 ? a[i] / near[i] : wide[i] > 1e-3 ? b[i] / wide[i] : c === 1 ? 0.6 : 0.1)
+  }
+  await sharp(px, { raw: { width: W, height: H, channels: 3 } }).png({ compressionLevel: 7 }).toFile(join(out, 'climate.png'))
 }
 await sharp(join(raw, 'sample-photo.jpg')).jpeg({ quality: 92 }).toFile(join(out, 'sample-photo.jpg'))

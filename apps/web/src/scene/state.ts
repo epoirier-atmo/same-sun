@@ -22,6 +22,7 @@ export const KNOBS = {
   shade: [1, 0, 2, 0.01, 'Shadow wash'],
   brush: [1, 0, 2, 0.01, 'Land strokes'],
   spill: [1.08, 0, 1.6, 0.01, 'Wet overflow'],
+  climate: [0, 0, 1, 0.01, 'Climate color'],
   grain: [0.99, 0, 2, 0.01, 'Granulation'],
   paperGrain: [0.45, 0, 1, 0.01, 'Grain from paper'],
   tooth: [0.1, 0, 0.4, 0.005, 'Paper relief'],
