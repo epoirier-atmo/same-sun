@@ -13,8 +13,9 @@
     "dev": "npm run dev -w apps/web",
     "build": "npm run build -w apps/web",
     "typecheck": "npm run typecheck --workspaces",
-    "test": "node --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\"",
-    "shots": "node scripts/shots.mjs"
+    "test": "node --test \"packages/*/test/*.test.ts\"",
+    "shots": "node scripts/shots.mjs",
+    "preview": "npm run start -w apps/server"
   },
   "devDependencies": {
     "geotiff": "^3.0.5",

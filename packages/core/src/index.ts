@@ -1,3 +1,4 @@
+export * from './atlas.ts'
 export * from './climate.ts'
 export * from './coords.ts'
 export * from './geo.ts'

@@ -9,6 +9,13 @@ process.on('uncaughtException', (e) => { console.error(e.message); process.exit(
 const out = join(built, 'web') // the only folder the web app serves
 mkdirSync(out, { recursive: true })
 
+/** Two sizes of every map: full, and small for phones and older laptops. */
+async function saveMap(name, px, width, height, full, small) {
+  for (const [suffix, w] of [['', full], ['-small', small]])
+    await sharp(px, { raw: { width, height, channels: 3 } }).resize(w, w / 2, { kernel: 'mitchell' })
+      .webp({ quality: 90, smartSubsample: true, effort: 4 }).toFile(join(out, `${name}${suffix}.webp`))
+}
+
 const NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson'
 const ETOPO =
   'https://www.ngdc.noaa.gov/thredds/dodsC/global/ETOPO2022/60s/60s_surface_elev_netcdf/ETOPO_2022_v1_60s_N90W180_surface.nc.dods'
@@ -141,7 +148,7 @@ const byte = (v) => Math.round(clamp(v) * 255)
     px[i * 3 + 1] = byte(0.5 + (0.5 * Math.sign(sd[i]) * Math.sqrt(Math.min(400, Math.abs(sd[i])))) / 20)
     px[i * 3 + 2] = byte(iceSoft[i])
   }
-  await sharp(px, { raw: { width: W, height: H, channels: 3 } }).png({ compressionLevel: 7 }).toFile(join(out, 'coast.png'))
+  await saveMap('coast', px, W, H, 8192, 4096)
 }
 
 // ---- ground.png: height, lit slope, dryness --------------------------------
@@ -180,9 +187,9 @@ const byte = (v) => Math.round(clamp(v) * 255)
     px[i * 3 + 1] = byte(0.5 - slope * 4)
     px[i * 3 + 2] = byte(drySoft[i])
   }
-  await sharp(px, { raw: { width: W, height: H, channels: 3 } }).png({ compressionLevel: 7 }).toFile(join(out, 'ground.png'))
+  await saveMap('ground', px, W, H, 4096, 2048)
 }
-// ---- climate.png: dryness, lushness, ice, from Köppen-Geiger classes --------
+// ---- climate: dryness, lushness, ice, from Köppen-Geiger classes --------
 {
   console.log('Reading climate classes ...')
   const tif = await fetchFromZip('koppen-0p1.tif', 'https://ndownloader.figshare.com/files/61012822', '1991_2020/koppen_geiger_0p1.tif')
@@ -211,6 +218,6 @@ const byte = (v) => Math.round(clamp(v) * 255)
     const a = blur(l, W, H, 4, 3), b = blur(l, W, H, 24, 2)
     for (let i = 0; i < l.length; i++) px[i * 3 + c] = byte(near[i] > 0.02 ? a[i] / near[i] : wide[i] > 1e-3 ? b[i] / wide[i] : c === 1 ? 0.6 : 0.1)
   }
-  await sharp(px, { raw: { width: W, height: H, channels: 3 } }).png({ compressionLevel: 7 }).toFile(join(out, 'climate.png'))
+  await saveMap('climate', px, W, H, 1800, 900)
 }
 await sharp(join(raw, 'sample-photo.jpg')).jpeg({ quality: 92 }).toFile(join(out, 'sample-photo.jpg'))

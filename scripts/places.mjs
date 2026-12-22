@@ -80,14 +80,12 @@ db.exec(`
     id INTEGER PRIMARY KEY, name TEXT NOT NULL, ascii TEXT NOT NULL, kind TEXT NOT NULL,
     country TEXT, country_name TEXT, admin TEXT, lat REAL NOT NULL, lon REAL NOT NULL,
     population INTEGER, elevation INTEGER, tz TEXT, koppen TEXT, climate BLOB,
-    major INTEGER NOT NULL, weight REAL NOT NULL, point_note TEXT, other TEXT
+    major INTEGER NOT NULL, weight REAL NOT NULL, point_note TEXT, other TEXT, admin_code TEXT
   );
   CREATE TABLE sea (name TEXT NOT NULL, area REAL NOT NULL, rings TEXT NOT NULL);
-  CREATE VIRTUAL TABLE place_search USING fts5(name, other, region, content='', prefix='2 3 4', tokenize='unicode61 remove_diacritics 2');
   BEGIN;
 `)
-const addPlace = db.prepare(`INSERT INTO place VALUES (${Array(18).fill('?').join()})`)
-const addWords = db.prepare('INSERT INTO place_search (rowid, name, other, region) VALUES (?, ?, ?, ?)')
+const addPlace = db.prepare(`INSERT INTO place VALUES (${Array(19).fill('?').join()})`)
 
 console.log('Adding cities ...')
 const states = new Map(rows(admin1).map((r) => [r[0], r[1]]))
@@ -107,8 +105,7 @@ for (const [file, major] of [[cities15, 1], [cities500, 0]])
     // Other names in Latin letters, so "Peking" works. Small places get only their own name.
     const other = population >= 15000 || /machu/i.test(c[1]) ? c[3].split(',').filter((n) => n.length > 2 && /^[\p{Script=Latin}\s'.-]+$/u.test(n)).join('|') : ''
     addPlace.run(id, c[1], c[2] || c[1], c[7] === 'PPLC' ? 'Capital' : population >= 100000 ? 'City' : 'Town', c[8], nation, admin, lat, lon, population, elevation, c[17] || null,
-      koppenAt(lat, lon), climateAt(lat, lon), major, Math.log10((population ?? 0) + 10), null, other)
-    addWords.run(id, `${c[1]} ${c[2]}`, other, [admin, c[8] === 'US' ? c[10] : '', nation, c[8]].filter(Boolean).join(' '))
+      koppenAt(lat, lon), climateAt(lat, lon), major, Math.log10((population ?? 0) + 10), null, other, c[8] === 'US' ? c[10] : null)
     count++
   }
 
@@ -156,8 +153,7 @@ function addFeature(f, [lon, lat], note, elevation = null) {
   const name = tidy(p.name), id = nextId--
   const other = [p.name_en, p.name_alt, p.namealt].filter(Boolean).join('|')
   addPlace.run(id, name, name.normalize('NFD').replace(/\p{M}/gu, ''), kind, null, p.nation1 || null, p.region ? tidy(p.region) : null, lat, lon, null, elevation, null,
-    koppenAt(lat, lon), climateAt(lat, lon), 0, Math.max(1, 7.2 - 0.7 * (p.scalerank ?? 6)), note, other)
-  addWords.run(id, name, other, [kind, p.region, p.nation1].filter(Boolean).join(' '))
+    koppenAt(lat, lon), climateAt(lat, lon), 0, Math.max(1, 7.2 - 0.7 * (p.scalerank ?? 6)), note, other, null)
   count++
 }
 for (const file of [lakes, regions]) for (const f of features(file)) if (f.geometry) addFeature(f, middle(f.geometry), 'the middle, farthest from its edges')
@@ -169,7 +165,7 @@ for (const f of features(marine)) {
   if (!p.name || !f.geometry) continue
   for (const rings of parts(f.geometry)) addSea.run(tidy(p.name_en || p.name), area(rings[0]), JSON.stringify(rings.map((r) => r.map(([x, y]) => [+x.toFixed(3), +y.toFixed(3)]))))
 }
-db.exec(`COMMIT; CREATE INDEX place_lat ON place (lat, major); INSERT INTO place_search(place_search) VALUES ('optimize'); ANALYZE;`)
+db.exec(`COMMIT; CREATE INDEX place_lat ON place (lat, major); ANALYZE;`)
 db.close()
 renameSync(part, join(out, 'places.db'))
 console.log(`${count.toLocaleString('en-US')} places ready.`)
