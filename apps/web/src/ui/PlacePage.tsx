@@ -93,7 +93,6 @@ export function PlacePage() {
           <button onClick={report}>Make a report</button>
         </> : <>
           <button className="main" onClick={() => compare(p)}>Compare with {origin.id ? origin.name : 'the point'}</button>
-          <button onClick={showLine}>Back to the line</button>
           {hasGround(p) && <button className="wider" onClick={() => lookDown(p)}>Lay of the land</button>}
         </>}
         <button className="plain" onClick={startOver}>Search again</button>

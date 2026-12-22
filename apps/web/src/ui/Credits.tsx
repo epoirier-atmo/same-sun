@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { besideIt, Shut } from './Shut'
 import { tell } from '../journey'
 import { asset } from '../scene/state'
 
@@ -26,7 +27,8 @@ export function Credits({ onClose }: { onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null)
   useEffect(() => { box.current?.showModal() }, [])
   return (
-    <dialog ref={box} className="credits" aria-labelledby="credits" onClose={onClose}>
+    <dialog ref={box} className="credits" aria-labelledby="credits" onClick={besideIt} onClose={onClose}>
+      <Shut onClick={() => box.current?.close()} />
       <h1 id="credits" tabIndex={-1} autoFocus>Credits and sources</h1>
       <p>Same Sun is made by <Out to="https://github.com/epoirier-atmo">{MAKER}</Out>, with the code written by Claude. <button className="inline" onClick={() => { box.current?.close(); tell() }}>See how it was made</button></p>
       <p>It is a free, non-commercial project. Its code is on <Out to="https://github.com/epoirier-atmo/same-sun">GitHub</Out> under the MIT license. Everything below belongs to the people who made it.</p>
@@ -34,7 +36,6 @@ export function Credits({ onClose }: { onClose: () => void }) {
       <p>None of them endorse this project. Software used here keeps its own licenses: <a href={asset('licenses.txt')} target="_blank" rel="noreferrer">read them</a>.</p>
       <h2>What leaves your browser</h2>
       <p>There are no accounts, cookies or trackers. Your browser asks Open-Meteo for the weather and Wikimedia for text and photos of the places you open, and Wikipedia for landmarks as you type. The lay of the land comes from OpenFreeMap and from open data that Amazon hosts. They see your IP address, as any website does. Answers are kept in this browser so they are not asked for twice.</p>
-      <p className="actions"><button className="main" onClick={() => box.current?.close()}>Close</button></p>
     </dialog>
   )
 }

@@ -102,10 +102,23 @@ dialog { width: min(46rem, 94vw); max-height: 92vh; padding: 2rem 2.4rem 1.6rem;
 dialog::backdrop { background: #f4f3eecc; }
 dialog h1 { font-size: 2.2rem; outline: 0; } dialog h2 { margin-top: 1.2rem; } dialog > p { margin-top: 0.7rem; } dialog .actions { margin-top: 1.2rem; }
 .credits ul { list-style: none; padding: 0; margin: 1rem 0; } .credits li { margin-top: 0.6rem; }
-.closer { width: fit-content; max-width: 96vw; padding: 3.2rem 3.6rem 1.6rem; overflow-x: hidden; }
-.closer > p { position: relative; z-index: 1; } /* readable while the paint is wet */
-.closer .frame { width: min(84vw, 62rem, calc(60vh * var(--shape))); aspect-ratio: var(--shape); margin: auto; }
-.closer .about { margin-top: 1.8rem; } .closer p { max-width: 44rem; } .closer .actions span { margin-left: auto; }
+.closer { width: min(94vw, 68rem); height: min(94vh, 54rem); max-width: none; max-height: none; padding: 0 0 1.4rem; overflow: hidden; } .closer[open] { display: flex; flex-direction: column; }
+.reel { flex: 1; min-height: 0; display: flex; overflow: auto hidden; overscroll-behavior: contain; scroll-snap-type: x mandatory; scrollbar-width: none; outline: 0; } .reel::-webkit-scrollbar { display: none; } .reel:focus-visible { outline: 0; }
+.slide { flex: 0 0 100%; min-width: 0; padding: 2rem 3.8rem 1rem; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always; } .slide { display: grid; place-items: center; container-type: size; }
+.slide .frame { width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); }
+/* A fixed height, so the buttons stay put. A long caption scrolls. */
+.closer .about { position: relative; z-index: 1; flex: none; height: 5.4rem; margin: 0 3.6rem; overflow-y: auto; } .closer .about p + p { margin-top: 0.3rem; }
+.turn { flex: none; display: flex; align-items: center; gap: 0.8rem; margin: 0.8rem 3.6rem 0; } .turn button:not(.hide) { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 2px solid var(--ink); border-radius: 4px; } .turn button:disabled { opacity: 0.35; cursor: default; } .turn span { min-width: 3.6rem; text-align: center; } .turn svg, .shut svg { width: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .turn .hide { margin-left: auto; padding: 0.6rem 0; text-decoration: underline; text-underline-offset: 0.2em; }
+@media (hover: hover) { .turn button:not(.hide, :disabled):hover, .shut:hover { background: var(--ink); color: var(--paper); } }
+
+/* The X in the upper right corner of everything that opens. */
+.shut { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink); background: var(--paper); border-radius: 50%; }
+.closer .shut { position: absolute; z-index: 2; right: 0.6rem; top: 0.6rem; }
+.credits .shut { position: sticky; z-index: 1; top: 0; float: right; margin: -1.2rem -1.6rem 0 1rem; }
+.settings .shut { position: sticky; z-index: 1; top: 0; float: right; margin: -0.4rem -0.6rem 0 0; background: #fbfaf6; } .why .shut { float: right; margin: -0.6rem -0.8rem 0 0.6rem; background: none; }
+.everyone .head { display: flex; align-items: center; justify-content: space-between; } .panel.line .everyone h2 { margin: 0; } .year .shut { margin: -0.5rem -0.7rem -0.5rem 0; align-self: center; }
+.desk .bar { padding-right: 4.2rem; } .desk .bar .shut { position: absolute; right: 10px; top: 0.4rem; padding: 0; border: 0; border-radius: 50%; }
+.shut.leave { position: fixed; z-index: 4; right: 10px; top: 14px; animation: dry 0.5s 0.4s ease-out backwards; }
 
 .labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .labels button { position: absolute; left: 0; top: 0; padding: 0.16rem 0.45rem; background: var(--paper); border-radius: 3px; white-space: nowrap; opacity: 0; transition: opacity 0.25s; }
@@ -147,7 +160,8 @@ dialog h1 { font-size: 2.2rem; outline: 0; } dialog h2 { margin-top: 1.2rem; } d
   .panel.place > .actions { position: static; margin: 1.4rem 0 0; padding: 0 0 3rem; }
   .strip { gap: 0.8rem; aspect-ratio: auto; grid-template-rows: 58vw 40vw; } .strip.n3 { grid-template-columns: 1fr 1fr; } .strip.n3 > button:first-child { grid-column: 1 / -1; } .strip.n2 { grid-template-columns: 1fr; grid-template-rows: 58vw 58vw; } .strip.n1 { grid-template-rows: 58vw; }
   .week ul { grid-template-columns: repeat(4, 1fr); }
-  dialog { padding: 1.2rem 20px; } .closer { padding: 1.6rem 24px 1rem; }
+  dialog { padding: 1.2rem 20px; } .closer { width: 100vw; height: 100dvh; border: 0; border-radius: 0; padding: env(safe-area-inset-top) 0 calc(0.8rem + env(safe-area-inset-bottom)); } .closer .shut { top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); } .slide { padding: 60px 20px 1rem; } .closer .about, .turn { margin-left: 20px; margin-right: 20px; } .credits .shut { margin: -0.6rem -10px 0 0.6rem; }
+  .shut.leave { top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); }
   .charts { grid-template-columns: 1fr; gap: 1.6rem; } .charts > div:last-child { max-width: 300px; }
   .settings { right: 16px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 0 6px; background: var(--paper); }
 }
@@ -208,7 +222,7 @@ dialog h1 { font-size: 2.2rem; outline: 0; } dialog h2 { margin-top: 1.2rem; } d
 .labels > span { position: absolute; left: 0; top: 0; padding: 0.1rem 0.5rem; background: var(--paper); border-radius: 3px; transition: opacity 0.3s; } .labels > span.home { font-weight: 700; }
 
 .why { position: relative; } .why summary { list-style: none; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; } .why summary::-webkit-details-marker { display: none; }
-.why { pointer-events: auto; } .why p { position: absolute; left: -4rem; bottom: 2.2rem; width: min(34rem, 80vw); padding: 1rem 1.2rem; text-align: left; background: #fbfaf6; border: 1px solid #26334d40; border-radius: 4px; box-shadow: 0 6px 22px #26334d1f; }
+.why { pointer-events: auto; } .why > div { position: absolute; left: -4rem; bottom: 2.2rem; width: min(34rem, 80vw); padding: 1rem 1.2rem; text-align: left; background: #fbfaf6; border: 1px solid #26334d40; border-radius: 4px; box-shadow: 0 6px 22px #26334d1f; }
 
 section.walk { position: absolute; inset: 0; pointer-events: none !important; overflow: hidden; } section.walk button { pointer-events: auto; }
 section.walk header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 5.4vh 4.45vw 0; } section.walk h1 { font-size: 3.1rem; outline: 0; } section.walk header p { margin-top: 1.4vh; font-size: 1.1rem; } section.walk header .actions { flex: none; margin: 0; }
@@ -223,7 +237,7 @@ section.walk footer { position: absolute; left: 2.2vw; right: 9vw; bottom: 2.2vh
   .turning > .lede, .turning > .more { display: none; } /* the dial takes their place, right under the globe */
   .year { position: static; width: auto; transform: none; margin: 0.8rem 0 1.4rem; padding: 0.8rem 1rem; }
   .kinfolk .side { padding-top: 0; } .kinfolk .middle { padding-top: 0; } .kinfolk .middle h2 { margin-top: 1.8rem; }
-  .why p { position: static; width: auto; margin-top: 0.6rem; } .beside > .actions { flex-wrap: wrap; }
+  .why > div { position: static; width: auto; margin-top: 0.6rem; } .beside > .actions { flex-wrap: wrap; }
   section.walk header { flex-direction: column; padding: 1.2rem 20px 0; } section.walk h1 { font-size: 2.2rem; } .region { font-size: 1.1rem; } .post { font-size: 0.9rem; padding-top: 19vh; } .post::before { height: calc(19vh - 20px); } section.walk footer { flex-direction: column-reverse; gap: 0.5rem; left: 20px; right: 90px; }
 }
 
@@ -270,7 +284,7 @@ button, summary, label, a { touch-action: manipulation; -webkit-tap-highlight-co
   main:is(.compare, .relatives) { padding-top: 32svh; }
   .panel.line, .panel.place, .panel.land, .beside { position: relative; inset: auto; overflow: visible; overflow-x: clip; min-height: 100lvh; }
   main.line .settings { position: relative; right: auto; bottom: auto; margin: -3.4rem 16px 1.4rem auto; width: fit-content; }
-  .mini { display: block; position: fixed; z-index: 2; left: 0; right: 0; top: 0; height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 20px 0 76px; font: 400 1.35rem/1.1 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .mini { display: block; position: fixed; z-index: 2; left: 0; right: 0; top: 0; height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 60px 0 76px; font: 400 1.35rem/1.1 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
   main.line .mini { right: calc(55vw + 24px); padding-right: 0; font-size: 1.05rem; color: var(--line); }
   main.tucked .mini { opacity: 1; pointer-events: auto; }
 }
@@ -312,7 +326,6 @@ main.land .settings { display: none; }
 /* How this was made: the words scroll, and the globe follows them. */
 main.made .settings, main.made .search { display: none; }
 body:has(main.made) .stage { pointer-events: none; }
-.made .leave { position: fixed; right: 2.2vw; top: 2.6vh; z-index: 3; padding: 0.5rem 0.95rem; background: var(--paper); border: 2px solid var(--ink); border-radius: 4px; font-weight: 700; } .made .leave:hover { background: var(--ink); color: var(--paper); }
 section.made { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; }
 .told { position: relative; width: max(38vw, 27rem); padding: 0 5vw 0 7vw; background: linear-gradient(to right, var(--paper) 88%, transparent); }
 .told header, .told article { min-height: 88vh; opacity: 0.4; transition: opacity 0.35s; } .told .now, .told :is(header, article):focus-within { opacity: 1; }
@@ -325,10 +338,14 @@ section.made { position: absolute; inset: 0; overflow-y: auto; overscroll-behavi
   main.made { position: static; } section.made { position: relative; inset: auto; overflow: visible; }
   /* The globe lies over the words, which slide away under it. */
   body:has(main.made) .stage { z-index: 2; } body:has(main.made) .brow { z-index: 3; }
-  .made .leave { right: 14px; top: calc(10px + env(safe-area-inset-top)); }
   .told { width: auto; padding: 44svh 22px 0 48px; background: none; } .told header { padding-top: 0; } .told header, .told article { min-height: 66svh; } .told article:last-child { min-height: 62svh; }
   .told h1 { font-size: 2.3rem; } .told h2 { font-size: 1.8rem; } .thread { left: 22px; top: 45svh; bottom: 58svh; } .told article::before { left: -32px; }
 }
 @media (max-height: 500px) and (min-aspect-ratio: 5/4) {
-  .told { margin-left: 50vw; padding: 0 calc(20px + env(safe-area-inset-right)) 0 40px; } .told header { padding-top: 22svh; } .told header, .told article { min-height: 96svh; } .thread { left: 16px; top: 22svh; bottom: 70svh; } .made .leave { font-size: 0.9rem; padding: 0.3rem 0.7rem; }
+  .told { margin-left: 50vw; padding: 0 calc(20px + env(safe-area-inset-right)) 0 40px; } .told header { padding-top: 22svh; } .told header, .told article { min-height: 96svh; } .thread { left: 16px; top: 22svh; bottom: 70svh; }
+}
+
+/* A phone on its side has no height to spare: the words sit beside the photo. */
+@media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+  .closer[open] { display: grid; grid-template: 1fr auto / 1fr 15rem; } .reel { grid-row: 1 / 3; } .slide { padding: 14px 20px 14px calc(20px + env(safe-area-inset-left)); } .closer .about { height: auto; margin: 60px 16px 0 12px; } .turn { flex-wrap: wrap; margin: 0.5rem 16px 0 12px; } .turn .hide { margin-left: 0; }
 }

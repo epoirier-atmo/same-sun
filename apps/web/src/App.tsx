@@ -17,6 +17,7 @@ import { Relatives } from './ui/Relatives'
 import { Walk } from './ui/Walk'
 import { Land } from './ui/Land'
 import { PlacePage } from './ui/PlacePage'
+import { Shut } from './ui/Shut'
 import { Search } from './ui/Search'
 import { Settings } from './ui/Settings'
 import { useYear } from './ui/Year'
@@ -31,10 +32,15 @@ const canPaint = (() => { try { return !!document.createElement('canvas').getCon
 /** Escape closes what is on top, then goes back to the line. */
 function stepBack() {
   if (document.querySelector('dialog[open]')) return // closes itself
-  const open = document.querySelector<HTMLDetailsElement>('main > details[open], .why[open]'), { view, focus } = useJourney.getState()
+  const open = document.querySelector<HTMLDetailsElement>('main > details[open], .why[open]'), { view } = useJourney.getState()
   if (open) { open.open = false; open.querySelector('summary')?.focus() }
   else if (useYear.getState().open && view === 'line') useYear.setState({ open: false })
-  else if (view === 'made') untell()
+  else goBack()
+}
+/** Leaves the view on top, by Escape or by its X. */
+function goBack() {
+  const { view, focus } = useJourney.getState()
+  if (view === 'made') untell()
   else if (view === 'land' && focus) openPlace(focus)
   else if (view !== 'opening' && view !== 'line') showLine()
 }
@@ -91,6 +97,7 @@ export function App() {
         <PaintFilters />
         <Labels />
         {(view === 'opening' || view === 'line') && <div className="turner" tabIndex={0} role="group" aria-label="Globe. Arrow keys turn it, plus and minus zoom." />}
+        {['place', 'compare', 'relatives', 'walk', 'land', 'made'].includes(view) && <Shut className="leave" onClick={goBack} />}
         <main className={`${view}${close ? ' close' : ''}${tucked ? ' tucked' : ''}${leaving ? ' leaving' : ''}`}>
           {view === 'opening' && <h1 className="title">Same Sun</h1>}
           <Search />

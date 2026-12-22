@@ -4,6 +4,7 @@ import { type Spot, showLine, useJourney } from '../journey'
 import { CompareChart, DayChart, NoonSun, YearChart } from '../ui/Charts'
 import { nearWords } from '../ui/Line'
 import { License } from '../ui/Photos'
+import { Shut } from '../ui/Shut'
 import { MONTHS, type Units, useUnits } from '../ui/units'
 import { download } from './download'
 import { gather, type Printed, type ReportData } from './gather'
@@ -204,10 +205,10 @@ export function Report() {
   return <div className="desk">
     <style>{css}</style>
     <div className="bar" ref={bar} tabIndex={-1}>
-      <button onClick={showLine}>Back to the line</button>
       <button className="main" disabled={!data} onClick={() => print()}>Print or save as PDF</button>
       <button disabled={!data || saving === 'yes'} onClick={save}>{saving === 'yes' ? 'Saving' : 'Download as a web page'}</button>
       <p className="note" role="status">{saving === 'failed' ? 'The file could not be made. Please try again.' : data ? 'In the print dialog, choose Letter paper and no margins.' : ''}</p>
+      <Shut onClick={showLine} />
     </div>
     {data ? <div className="report" ref={pages} style={{ zoom }}><Pages d={data} u={u} /></div>
       : error ? <p className="making" role="alert">The report could not be made. <button className="inline" onClick={() => retry((n) => n + 1)}>Try again</button></p> : <p className="making" role="status">{step}</p>}

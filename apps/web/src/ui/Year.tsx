@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import type { Spot } from '../journey'
 import { paint } from '../scene/state'
 import { calm, nightfall } from '../scene/timelines'
+import { Shut } from './Shut'
 import { MONTHS } from './units'
 
 export const useYear = create<{ open: boolean }>(() => ({ open: false }))
@@ -42,7 +43,7 @@ export function Year({ origin }: { origin: Spot }) {
       <div className="top"><h2>{label}</h2>
         {!calm() && <button className="link" onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Play the year'}</button>}
         {picked !== null && <button className="link" onClick={() => { setPlaying(false); setPicked(null); setNow(new Date()) }}>Today</button>}
-        <button className="link" onClick={() => useYear.setState({ open: false })}>Close</button></div>
+        <Shut onClick={() => useYear.setState({ open: false })} /></div>
       <input ref={slider} type="range" aria-label="Day of the year" aria-valuetext={label} min={0} max={length(date.year) - 1} value={day} onChange={(e) => { setPlaying(false); setPicked(+e.target.value) }} />
       <div className="months" aria-hidden="true">{MONTHS.map((m) => <span key={m}>{m[0]}</span>)}</div>
       <p><b>{here.kind === 'normal' ? `Everyone on this line gets ${say(here)} of daylight` : `On this line, ${say(here)}`}</b>{here.noonHeight > 0 && `, and a noon sun ${Math.round(here.noonHeight)}° high`}. {Math.abs(origin.lat) > 1 && <>In the mirror, at {formatLat(-origin.lat)}: {say(there)}.</>} <span className="note">The dark side is where it is night at this time of day.</span></p>

@@ -2,6 +2,7 @@ import { openYear, useYear, Year } from './Year'
 import { climateDistance, formatLat, lineUp, type Place, regionOf } from '@same-sun/core'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { meetRelatives, open, report, setWidth, walk, startOver, useJourney } from '../journey'
+import { Shut } from './Shut'
 import { useUnits } from './units'
 
 const MILES_PER_DEGREE = 69
@@ -31,7 +32,7 @@ function Everyone({ onClose }: { onClose: () => void }) {
   }, [all, origin, sort, wanted])
   return (
     <section className="everyone" aria-label="Everyone on this line">
-      <button className="link" onClick={onClose}>Back to the short list</button>
+      <div className="head"><h2>Everyone on this line</h2><Shut onClick={onClose} /></div>
       <div className="tools">
         <input value={text} onChange={(e) => { setText(e.target.value); setLimit(100) }} placeholder="Filter by name or country" aria-label="Filter by name or country" />
         <select value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)} aria-label="Sort by">

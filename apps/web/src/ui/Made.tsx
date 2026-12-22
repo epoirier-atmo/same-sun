@@ -1,7 +1,7 @@
 import { type Point } from '@same-sun/core'
 import { useEffect, useRef } from 'react'
 import { groundAlong } from '../ground'
-import { atlas, LINE_WIDTH, untell } from '../journey'
+import { atlas, LINE_WIDTH } from '../journey'
 import { sheet } from '../scene/layout'
 import { paint, type Paint, scene, tale } from '../scene/state'
 import { calm } from '../scene/timelines'
@@ -76,7 +76,6 @@ export function Made() {
     return () => { gone = true; cancelAnimationFrame(id) }
   }, [])
   return <section className="made" ref={root}>
-    <button className="leave" onClick={untell}>Back to the globe</button>
     <div className="told">
       <div className="thread" aria-hidden="true"><i /></div>
       <header>

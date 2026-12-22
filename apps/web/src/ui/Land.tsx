@@ -1,6 +1,6 @@
 import { type Box, fitBoxes, formatLat, isMirror, lineFromPlace, scaleBar } from '@same-sun/core'
 import { useEffect, useRef } from 'react'
-import { open, useJourney } from '../journey'
+import { useJourney } from '../journey'
 import { goHome, land, milesPerPixel, moved, nudge, retryLand, useLand } from '../land/land'
 import { why } from '../live'
 import { followers, landArea, room, sheet } from '../scene/layout'
@@ -78,7 +78,6 @@ export function Land() {
         {lost && !busy && <p>Part of the map {why()} <button className="inline" onClick={retryLand}>Try again</button></p>}
       </div>
       {names && <p className="for-readers">On the map: {names}.</p>}
-      <div className="actions"><button className="main" onClick={() => open(p)}>Back to {p.name.length > 16 ? 'the page' : p.name}</button></div>
       <footer><span ref={said} /><div className="bar" ref={bar} />
         <p className="credit"><a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>. Hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Terrain Tiles</a>.</p></footer>
     </section>

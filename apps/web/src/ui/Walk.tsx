@@ -1,7 +1,7 @@
 import { formatLat, formatLon, lineFacts, offset, type Place, regionOf } from '@same-sun/core'
 import { useEffect, useMemo, useRef } from 'react'
 import { crossed } from '../ground'
-import { atlas, open, showLine, useJourney } from '../journey'
+import { atlas, open, useJourney } from '../journey'
 import { useLive } from '../live'
 import { followers, layoutFor, sheet } from '../scene/layout'
 import { paint, scene } from '../scene/state'
@@ -85,8 +85,7 @@ export function Walk() {
       </header>
       {stretches.map((s, i) => <span key={`${s.name}${i}`} className={`region${s.sea ? ' sea' : ''}`} ref={(el) => { if (el) regions.current.set(i, el); else regions.current.delete(i) }}>{s.name}</span>)}
       {places.map((p) => <button key={p.id} className="post" onClick={() => (p.id === origin.id ? open(origin) : pick(p))} ref={(el) => { if (el) posts.current.set(p.id, el); else posts.current.delete(p.id) }}><b>{p.id ? p.name : 'You'}</b>{p.elevationM !== null && <span>{u.height(p.elevationM)}</span>}</button>)}
-      <footer><button className="link" onClick={showLine}>Back to the line</button>
-        {facts && <p>{facts.water > 0.995 ? 'All of this line is water.' : facts.water < 0.005 ? 'All of this line is land.' : `${Math.round(facts.water * 100)}% of this line is water.`}{facts.highest && facts.highest.meters > 0 && ` Its highest ground is about ${u.about(facts.highest.meters)}, near ${formatLon(facts.highest.lon, 0)}.`}</p>}</footer>
+      <footer>{facts && <p>{facts.water > 0.995 ? 'All of this line is water.' : facts.water < 0.005 ? 'All of this line is land.' : `${Math.round(facts.water * 100)}% of this line is water.`}{facts.highest && facts.highest.meters > 0 && ` Its highest ground is about ${u.about(facts.highest.meters)}, near ${formatLon(facts.highest.lon, 0)}.`}</p>}</footer>
     </section>
   )
 }

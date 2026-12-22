@@ -148,3 +148,9 @@ The owner chose GitHub Pages hosting. This replaces the local server in the orig
 - The times are those of the commits. The text only says what the commits and these notes can back up.
 - The thread beside the text is ink, because red belongs to the latitude line.
 - With reduced motion, the globe jumps from stage to stage.
+
+## Closing and photos
+
+- Everything that opens closes with an X in its upper right corner, on phones and desktop alike. "Back to" buttons and the Close buttons at the bottom are gone. Esc still works, and so does a click beside a dialog.
+- The photo viewer keeps one size, whatever the photo, so its buttons stay where they are. A long caption scrolls in its own space.
+- Photos sit side by side in one scrolling reel, so a swipe, a trackpad, the arrow keys and the buttons all move them. It stops at both ends.

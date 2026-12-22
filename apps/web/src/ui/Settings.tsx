@@ -1,6 +1,7 @@
 import { forgetSaved } from '../live'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Credits } from './Credits'
+import { Shut } from './Shut'
 import { tell } from '../journey'
 import { KNOBS, remember, STYLE, useUI } from '../scene/state'
 
@@ -17,11 +18,13 @@ export function Settings() {
   const { metric, quality, knobs, set, reset } = useUI()
   const units = (m: boolean) => { useUI.setState({ metric: m }); remember('units', m ? 'metric' : 'us') }
   const paint = (q: typeof quality) => { useUI.setState({ quality: q, qualityChosen: true }); useUI.getState().set('scale', 1); remember('quality', q) }
+  const box = useRef<HTMLDetailsElement>(null)
   const [credits, setCredits] = useState(false), [cleared, setCleared] = useState(false)
   return <>
-    <details className="settings">
+    <details className="settings" ref={box}>
       <summary>Settings</summary>
       <div>
+        <Shut onClick={() => { const d = box.current!; d.open = false; d.querySelector('summary')?.focus() }} />
         <fieldset><legend>Units</legend>
           <label><input type="radio" name="units" checked={!metric} onChange={() => units(false)} /> °F, miles</label>
           <label><input type="radio" name="units" checked={metric} onChange={() => units(true)} /> °C, kilometers</label>

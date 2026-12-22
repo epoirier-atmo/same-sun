@@ -1,6 +1,6 @@
 import { climateDistance, dayAt, farMatches, formatHours, formatLat, formatLon, type PlaceName, type Point, regionOf, relatives, sunDay } from '@same-sun/core'
 import { useEffect, useRef } from 'react'
-import { atlas, barePoint, compare, KIN, open, showLine, type Spot, useJourney } from '../journey'
+import { atlas, barePoint, compare, KIN, open, type Spot, useJourney } from '../journey'
 import { useLive } from '../live'
 import { followers, project } from '../scene/layout'
 import { paint, scene, useUI } from '../scene/state'
@@ -70,7 +70,6 @@ export function Relatives() {
         {found.state === 'failed' && <p className="note" role="status">The nearest towns could not be loaded.</p>}
       </div>
       <div className="side">{cards.slice(2)}</div>
-      <div className="actions"><button onClick={showLine}>Back to the line</button></div>
     </section>
   </>
 }
