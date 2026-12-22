@@ -91,6 +91,9 @@ console.log('Adding cities ...')
 const states = new Map(rows(admin1).map((r) => [r[0], r[1]]))
 const nations = new Map(rows(countries).map((r) => [r[0], r[4]]))
 const gone = new Set(['PPLH', 'PPLQ', 'PPLW', 'PPLCH', 'PPLX']) // historical, abandoned, destroyed, or part of a city
+// Populations that belong to another place of the same name. Shown as not listed.
+// 1798425: Puyang in Zhejiang carries the figure of Puyang in Henan (seen Dec 2026).
+const mixedUp = new Set([1798425])
 const seen = new Set()
 let count = 0
 for (const [file, major] of [[cities15, 1], [cities500, 0]])
@@ -99,7 +102,7 @@ for (const [file, major] of [[cities15, 1], [cities500, 0]])
     if (seen.has(id)) continue
     seen.add(id)
     if (!major && gone.has(c[7])) continue
-    const lat = Number(c[4]), lon = Number(c[5]), population = Number(c[14]) || null
+    const lat = Number(c[4]), lon = Number(c[5]), population = mixedUp.has(id) ? null : Number(c[14]) || null
     const elevation = [c[15], c[16]].filter((v) => v !== '').map(Number).find((v) => v > -500) ?? null
     const admin = states.get(`${c[8]}.${c[10]}`) ?? null, nation = nations.get(c[8]) ?? null
     // Other names in Latin letters, so "Peking" works. Small places get only their own name.
