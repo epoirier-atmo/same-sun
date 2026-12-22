@@ -28,7 +28,7 @@ export const KNOBS = {
   shade: [1, 0, 2, 0.01, 'Shadow wash'],
   brush: [1, 0, 2, 0.01, 'Land strokes'],
   spill: [1.08, 0, 1.6, 0.01, 'Wet overflow'],
-  climate: [0, 0, 1, 0.01, 'Climate color'],
+  climate: [1, 0, 1, 0.01, 'Climate color'],
   grain: [0.99, 0, 2, 0.01, 'Granulation'],
   paperGrain: [0.45, 0, 1, 0.01, 'Grain from paper'],
   tooth: [0.1, 0, 0.4, 0.005, 'Paper relief'],
@@ -39,6 +39,8 @@ export const KNOBS = {
   scale: [1, 0.4, 1, 0.05, 'Paint resolution'],
 } as const satisfies Record<string, readonly [number, number, number, number, string]>
 export type Knob = keyof typeof KNOBS
+/** The style controls offered in Settings. The rest are for the debug panel. */
+export const STYLE: Knob[] = ['white', 'depth', 'climate', 'edge', 'gap', 'shade', 'brush', 'spill', 'grain', 'paperGrain', 'tooth', 'smooth', 'bleed', 'line', 'drift']
 export const knobDefaults = Object.fromEntries(Object.entries(KNOBS).map(([k, v]) => [k, v[0]])) as Record<Knob, number>
 
 export type Quality = 'high' | 'low'
@@ -68,6 +70,19 @@ interface UI {
   reset: () => void
 }
 const query = new URLSearchParams(location.search)
+/** ?still=a or ?still=c frames the globe like the matching design image. */
+export const still = query.get('still')
+/** Only what differs from the defaults is kept, so later changes to a default still arrive. */
+function saveStyle(knobs: Record<Knob, number>) {
+  if (!still) remember('style', JSON.stringify(Object.fromEntries(STYLE.filter((k) => knobs[k] !== knobDefaults[k]).map((k) => [k, knobs[k]]))))
+}
+function savedStyle(): Partial<Record<Knob, number>> {
+  if (still) return {} // reference frames always use the approved look
+  try {
+    const kept = JSON.parse(recall('style') ?? '{}') as Record<string, unknown>
+    return Object.fromEntries(STYLE.flatMap((k) => { const v = kept[k]; return typeof v === 'number' && v >= KNOBS[k][1] && v <= KNOBS[k][2] ? [[k, v]] : [] }))
+  } catch { return {} }
+}
 const wanted = query.get('quality') ?? recall('quality')
 export const useUI = create<UI>((set) => ({
   quality: wanted === 'high' || wanted === 'low' ? wanted : guessQuality(),
@@ -75,15 +90,13 @@ export const useUI = create<UI>((set) => ({
   metric: recall('units') === 'metric',
   failed: false,
   close: false,
-  knobs: { ...knobDefaults },
+  knobs: { ...knobDefaults, ...savedStyle() },
   debug: query.has('debug'),
   auto: !query.has('still'),
   stats: { fps: 0, worst: 0, gpu: null, size: '' },
-  set: (k, v) => set((s) => ({ knobs: { ...s.knobs, [k]: v } })),
-  reset: () => set({ knobs: { ...knobDefaults } }),
+  set: (k, v) => set((s) => { const knobs = { ...s.knobs, [k]: v }; saveStyle(knobs); return { knobs } }),
+  reset: () => { saveStyle(knobDefaults); set((s) => ({ knobs: { ...knobDefaults, scale: s.knobs.scale } })) },
 }))
 
-/** ?still=a or ?still=c frames the globe like the matching design image. */
-export const still = query.get('still')
 // The design images show Gainesville, so the frames compared with them do too.
 if (still) scene.dots = [{ id: 4156404, name: 'Gainesville', lat: 29.65, lon: -82.32, size: 0.8, open: 0, kind: 'home' }]

@@ -1,7 +1,7 @@
-import { remember, useUI } from '../scene/state'
+import { KNOBS, remember, STYLE, useUI } from '../scene/state'
 
 export function Settings() {
-  const { metric, quality } = useUI()
+  const { metric, quality, knobs, set, reset } = useUI()
   const units = (m: boolean) => { useUI.setState({ metric: m }); remember('units', m ? 'metric' : 'us') }
   const paint = (q: typeof quality) => { useUI.setState({ quality: q, qualityChosen: true }); useUI.getState().set('scale', 1); remember('quality', q) }
   return (
@@ -16,6 +16,15 @@ export function Settings() {
           <label><input type="radio" name="paint" checked={quality === 'high'} onChange={() => paint('high')} /> Full detail</label>
           <label><input type="radio" name="paint" checked={quality === 'low'} onChange={() => paint('low')} /> Lighter, for phones and older laptops</label>
         </fieldset>
+        <details className="advanced">
+          <summary>Advanced</summary>
+          <p>Change how the paint behaves. Your changes are kept on this device.</p>
+          {STYLE.map((k) => {
+            const [, min, max, step, label] = KNOBS[k]
+            return <label key={k}><span>{label}</span><input type="range" min={min} max={max} step={step} value={knobs[k]} onChange={(e) => set(k, +e.target.value)} /><output>{knobs[k].toFixed(2)}</output></label>
+          })}
+          <button className="link" onClick={reset}>Back to the original look</button>
+        </details>
       </div>
     </details>
   )

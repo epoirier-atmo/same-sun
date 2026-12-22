@@ -84,13 +84,17 @@ dt { font-size: 0.88rem; } dd { margin: 0; font-weight: 700; font-size: 1.05rem;
 .settings { position: absolute; right: 1.6rem; bottom: 1rem; font-size: 0.9rem; text-align: right; z-index: 3; }
 .settings summary { list-style: none; cursor: pointer; } .settings summary::-webkit-details-marker { display: none; }
 .settings summary:hover { text-decoration: underline; }
-.settings > div { position: absolute; right: 0; bottom: 2rem; width: 18.5rem; padding: 0.8rem 1rem; text-align: left; background: #fbfaf6; border: 1px solid #26334d40; border-radius: 4px; box-shadow: 0 6px 22px #26334d1f; }
+.settings > div { max-height: calc(100vh - 5rem); overflow-y: auto; position: absolute; right: 0; bottom: 2rem; width: 18.5rem; padding: 0.8rem 1rem; text-align: left; background: #fbfaf6; border: 1px solid #26334d40; border-radius: 4px; box-shadow: 0 6px 22px #26334d1f; }
 .settings fieldset { margin: 0 0 0.5rem; padding: 0; border: 0; } .settings legend { font-weight: 700; } .settings label { display: block; padding: 0.12rem 0; }
 .settings input { accent-color: var(--ink); }
 
 .close .panel.line { background: linear-gradient(90deg, var(--paper) 90%, transparent); }
 .close .panel.place { background: linear-gradient(270deg, var(--paper) 96%, transparent); padding-left: 1.5rem; margin-left: -1.5rem; }
 .close .search, .close .settings, .close .try { background: var(--paper); border-radius: 4px; box-shadow: 0 0 0 0.6rem var(--paper); }
+
+.advanced summary { font-weight: 700; } .advanced summary::after { content: ' +'; } .advanced[open] summary::after { content: ' \2212'; }
+.settings .advanced label { display: grid; grid-template-columns: 7.4rem 1fr 2.4rem; gap: 0.5rem; align-items: center; } .advanced input { width: 100%; min-width: 0; } .advanced output { text-align: right; }
+.advanced p { margin: 0.2rem 0 0.4rem; }
 
 /* Text comes in once its patch of paper is dry. */
 @keyframes dry { from { opacity: 0; } }
