@@ -127,3 +127,15 @@ The owner chose GitHub Pages hosting. This replaces the local server in the orig
 - **The canvas sits in a box that really is the size of the visible part.** With a clip-path, iPhones still gave touches on the hidden part to the globe, and the page would not scroll.
 - **Full screen is in Settings where the browser allows it.** iPhones do not allow it for pages, so there Settings explains Add to Home Screen, which opens without the browser around it.
 - **The site says it is light only,** so browsers do not darken the paper on their own.
+
+## The lay of the land
+
+- A painted map of the ground around a place, asked for after launch. Heights come from Terrain Tiles, everything else from OpenFreeMap. Neither needs a key. Tiles are only fetched when someone opens this view or moves the map, four at a time, and kept in the browser (at most 900).
+- It zooms from about 7 to 420 miles across and opens at 30. Closer in, the heights have no more detail to give. Farther out, the globe does it better.
+- Each view is painted as one sheet in a web worker, a little larger than the window. Moving past its edge or zooming half a step paints a new one, which bleeds in over the old.
+- Our own small vector tile reader (`packages/core/src/mvt.ts`) replaces a map library. It gave the same answer as the standard one on 618 real features.
+- Flat ground is painted steeper than it is, and the page says by how much.
+- Lake names are only in the tiles one zoom step closer, so up to 12 of those are fetched, chosen by how much lake they hold.
+- Peaks are only named where the ground really rises (over 150 m of relief). In flat country the map data calls every bump a peak.
+- Around the 180th meridian near Fiji the height data holds sea floor under dry land. Where dry land reads lower than 500 m below sea level, which is lower than any on Earth, that ground is painted flat and the page says so.
+- On phones Safari's own pinch gestures are blocked over the paint, so a pinch never opens the tab overview.

@@ -5,8 +5,10 @@ import { create } from 'zustand'
 export const paint = {
   pencil: 0, reveal: 0, wet: 1, stroke: 0, mirror: 0, bloom: 0, ink: 0,
   lat: 17.7, lon: -73, zoom: 1,
-  /** Which framing the globe is in. The five always add up to 1. */
-  opening: 1, line: 0, place: 0, compare: 0, walk: 0,
+  /** Which framing the globe is in. The six always add up to 1. */
+  opening: 1, line: 0, place: 0, compare: 0, walk: 0, land: 0,
+  /** How far the ground around a place has been painted over the globe. */
+  cover: 0,
   /** From globe (0) to flat map (1), then from map to the painted ground. */
   flat: 0, ribbon: 0,
   /** How much of the night side is painted, and where the sun is overhead. */

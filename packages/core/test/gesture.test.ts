@@ -8,6 +8,9 @@ describe('fingers on the globe', () => {
     const g = new Gesture(); g.down(1, 100, 100, 0); g.down(2, 300, 100, 5)
     assert.deepEqual(g.move(1, 100, 100, 16), { dx: 0, dy: 0, scale: 1 }); assert.deepEqual(g.move(2, 300, 100, 17), { dx: 0, dy: 0, scale: 1 })
   })
+  test('the middle of a pinch is between the fingers', () => {
+    const g = new Gesture(); assert.deepEqual(g.middle, { x: 0, y: 0 }); g.down(1, 100, 100, 0); g.down(2, 300, 200, 5); assert.deepEqual(g.middle, { x: 200, y: 150 })
+  })
   test('spreading two fingers zooms and stays put', () => {
     const g = new Gesture(); g.down(1, 150, 100, 0); g.down(2, 250, 100, 1)
     let x = 0, scale = 1

@@ -18,7 +18,7 @@ async function keep(name: keyof typeof MOST, url: string, r: Response) {
 }
 export async function forgetSaved() {
   memory.clear()
-  try { await Promise.all([ANSWERS, PHOTOS].map((n) => caches.delete(n))) } catch { /* nothing was saved */ }
+  try { await Promise.all([ANSWERS, PHOTOS, 'same-sun-ground-1'].map((n) => caches.delete(n))) } catch { /* nothing was saved */ }
 }
 
 const sleep = (s: number, signal?: AbortSignal) => new Promise<void>((ok, no) => {

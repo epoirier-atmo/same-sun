@@ -286,3 +286,25 @@ button, summary, label, a { touch-action: manipulation; -webkit-tap-highlight-co
   section.walk footer { flex-direction: row; left: calc(20px + env(safe-area-inset-left)); bottom: 0.4rem; }
 }
 .settings .tip { margin-top: 0.7rem; font-size: 0.92rem; }
+
+/* The lay of the land */
+.down { display: none; }
+.panel.land { left: 0; top: 0; bottom: 0; width: max(22.5vw, 330px); padding: 9vh 1.6vw 3vh 3.6vw; display: flex; flex-direction: column; }
+/* Paper under the words while the globe is still on its way down. */
+.panel.land::before { content: ''; position: absolute; inset: 0 -3rem 0 0; z-index: -1; opacity: var(--under, 1); background: linear-gradient(to right, var(--paper) 82%, transparent); }
+.panel.land h1 { text-wrap: balance; font-size: 2.6rem; outline: 0; overflow-wrap: anywhere; } .panel.land h1.long { font-size: 2.1rem; }
+.panel.land .lede { margin-top: 0.8rem; } .panel.land .lede b { white-space: nowrap; } .panel.land .red { color: #b8371f; } .says p { margin-top: 0.8rem; } .panel.land .actions { margin-top: 1.6rem; }
+.panel.land footer { margin-top: auto; padding-top: 2rem; } .panel.land .bar { height: 7px; margin: 0.15rem 0 0.9rem; border: 2px solid var(--ink); border-top: 0; }
+.labels.ground span { padding: 0 0.2rem; background: none; font-size: 0.95rem; line-height: 1.2; white-space: nowrap; transition: opacity 0.25s; text-shadow: 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper), 0 0 5px var(--paper), 0 0 8px var(--paper); }
+.labels.ground .home { padding: 0.1rem 0.5rem; background: var(--paper); font-size: 1.05rem; text-shadow: none; } .ground .water, .ground .river { font-family: var(--serif); font-style: italic; color: #143a61; } .ground .park { font-style: italic; color: #2f4417; }
+.lens { position: absolute; right: 2.6vw; bottom: 5.4vh; display: flex; gap: 0.5rem; z-index: 2; }
+.lens button { min-width: 2.6rem; height: 2.6rem; padding: 0 0.8rem; text-align: center; font-weight: 700; background: var(--paper); border: 2px solid var(--ink); border-radius: 4px; } .lens button:hover { background: var(--ink); color: var(--paper); } .lens button[hidden] { display: none; }
+main.land .settings { display: none; }
+@media (max-width: 819px), (max-height: 500px) {
+  .down { display: block; margin-top: 1rem; } .down button { width: 100%; padding: 0.7rem; border: 1.5px solid var(--ink); border-radius: 4px; text-align: center; font-weight: 700; } .panel.place > .actions > .wider { display: none; }
+  main.land { position: static; padding-top: 70svh; } .panel.land { width: auto; padding: 0.4rem 20px 2rem; display: block; min-height: calc(30svh + 160px); } .panel.land h1 { font-size: 2.1rem; }
+  .labels.ground span { font-size: 0.88rem; } .lens { right: 14px; bottom: auto; top: calc(70svh - 4rem); }
+}
+@media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+  main.land { padding: 0 env(safe-area-inset-right) 0 62vw; } .panel.land { min-height: 101lvh; padding-top: 1rem; } .panel.land h1 { font-size: 1.7rem; } .lens { position: fixed; top: auto; bottom: 14px; right: calc(38vw + 24px); }
+}

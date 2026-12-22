@@ -3,7 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { Vector2 } from 'three'
 import { useJourney } from '../journey'
-import { followers, layoutFor, measureSheet, room, sheet } from './layout'
+import { halt, land, pan, tendLand, zoomAt } from '../land/land'
+import { followers, landArea, layoutFor, measureSheet, room, sheet } from './layout'
 import { Painter } from './Painter'
 import { paint, scene, useUI } from './state'
 import { calm, letGo } from './timelines'
@@ -52,18 +53,20 @@ export function Globe({ onReady }: { onReady: () => void }) {
     const s = spin.current
     const g = new Gesture()
     const per = () => 57.3 / layoutFor(size.width, size.height).r
+    const onLand = () => land.on && paint.cover > 0.5
     const walking = () => paint.walk > 0.5
     // Names float over the globe, so a finger that lands on one can still turn it.
     const ours = (e: Event) => e.target === el || !!(e.target as Element).closest?.('.labels, .post')
     const down = (e: PointerEvent) => {
       if (!ours(e) || (e.pointerType === 'mouse' && e.button !== 0)) return
-      letGo(); s.held = true; s.vx = s.vy = 0
+      letGo(); halt(); s.held = true; s.vx = s.vy = 0
       g.down(e.pointerId, e.clientX, e.clientY, e.timeStamp)
       if (e.target === el) el.setPointerCapture(e.pointerId)
     }
     const move = (e: PointerEvent) => {
       if (!g.held) return
       const { dx, dy, scale } = g.move(e.pointerId, e.clientX, e.clientY, e.timeStamp), deg = per()
+      if (land.on) { if (onLand()) { pan(dx, dy); if (scale !== 1) zoomAt(g.middle.x, g.middle.y, scale) } return }
       paint.lon -= dx * deg
       if (walking()) return
       paint.lat = Math.max(-80, Math.min(80, paint.lat + dy * deg))
@@ -73,6 +76,7 @@ export function Globe({ onReady }: { onReady: () => void }) {
       if (!g.held) return
       const { vx, vy } = g.up(e.pointerId, e.timeStamp)
       if (g.held) return
+      if (land.on) { s.held = false; s.vx = s.vy = 0; if (onLand()) { land.vx = Math.max(-2500, Math.min(2500, vx)); land.vy = Math.max(-2500, Math.min(2500, vy)) } return }
       const deg = per(), most = (v: number) => Math.max(-150, Math.min(150, v)) // degrees a second, about 45 degrees in all
       s.held = false; s.idle = 0; s.vx = most(-vx * deg); s.vy = walking() ? 0 : most(vy * deg)
     }
@@ -82,13 +86,21 @@ export function Globe({ onReady }: { onReady: () => void }) {
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
       letGo()
+      if (land.on) { if (onLand()) { halt(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016))) } return }
       if (paint.walk > 0.5) { paint.lon += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 57.3 / layoutFor(size.width, size.height).r; return }
       paint.zoom = Math.max(0.7, Math.min(4, paint.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016))))
     }
+    // Safari has its own ideas about pinching: the page, or all the tabs. Not over the paint.
+    const mine = (e: Event) => { if (ours(e) || land.on) e.preventDefault() }
+    const two = (e: TouchEvent) => { if (e.touches.length > 1 && (ours(e) || land.on) && e.cancelable) e.preventDefault() }
+    for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, mine, { passive: false })
+    document.addEventListener('touchmove', two, { passive: false })
     el.addEventListener('wheel', wheel, { passive: false })
     addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up)
     addEventListener('pointercancel', stop); addEventListener('blur', stop); addEventListener('click', click, true)
     return () => {
+      for (const n of ['gesturestart', 'gesturechange']) document.removeEventListener(n, mine)
+      document.removeEventListener('touchmove', two)
       el.removeEventListener('wheel', wheel)
       removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up)
       removeEventListener('pointercancel', stop); removeEventListener('blur', stop); removeEventListener('click', click, true)
@@ -107,14 +119,14 @@ export function Globe({ onReady }: { onReady: () => void }) {
     const most = document.documentElement.scrollHeight > innerHeight + 1 ? Math.max(0, scrollY) : 0
     if (sheet.glide) { sheet.y += (most - sheet.y) * (calm() ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(most - sheet.y) < 1) sheet.glide = false }
     else sheet.y = most
-    const words = paint.line + paint.place + paint.compare
+    const words = paint.line + paint.place + paint.compare + paint.land
     let width = '', height = '', mask = '', tucked = false, leaving = false
     if (sheet.kind === 'tall') {
       const { now, open } = room()
-      tucked = open < 0.12; leaving = open < 0.88
+      if (paint.land < 0.5) { tucked = open < 0.12; leaving = open < 0.88 }
       if (words > 0.02) { height = `${now.toFixed(1)}px`; mask = `linear-gradient(#000 ${(now - 14).toFixed(1)}px, transparent ${now.toFixed(1)}px)` }
     } else if (sheet.kind === 'wide' && words > 0.02) {
-      const now = sheet.w * (1 - 0.5 * words)
+      const now = sheet.w * (1 - 0.5 * (words - paint.land) - 0.38 * paint.land)
       width = `${now.toFixed(1)}px`; mask = `linear-gradient(90deg, #000 ${(now - 18).toFixed(1)}px, transparent ${now.toFixed(1)}px)`
     }
     if (width + height !== cut.current) {
@@ -132,6 +144,7 @@ export function Globe({ onReady }: { onReady: () => void }) {
     const ui = useUI.getState()
     const s = spin.current
     const step = Math.min(dt, 0.05)
+    tendLand(step, s.held, landArea())
     if (!s.held) {
       s.idle += step
       paint.lon += s.vx * step; paint.lat = Math.max(-80, Math.min(80, paint.lat + s.vy * step))
@@ -154,7 +167,7 @@ export function Globe({ onReady }: { onReady: () => void }) {
     const layout = layoutFor(size.width, size.height)
     if (ui.close !== (paint.zoom > 1.15)) useUI.setState({ close: paint.zoom > 1.15 })
     // A still picture is not painted twice. Saves battery.
-    const look = [Object.values(paint), Object.values(ui.knobs), JSON.stringify(layout), scene.dots.map((d) => [d.id, d.open, d.size]), scene.ground?.lat, size.width, size.height, gl.getPixelRatio(), painter.version, quality].join()
+    const look = [Object.values(paint), Object.values(ui.knobs), JSON.stringify(layout), scene.dots.map((d) => [d.id, d.open, d.size]), scene.ground?.lat, paint.land > 0 && sheet.y, land.x, land.y, land.k, land.version, land.sheets.map((q) => q.shown), size.width, size.height, gl.getPixelRatio(), painter.version, quality].join()
     if (look !== last.current) {
       last.current = look
       timer.begin()

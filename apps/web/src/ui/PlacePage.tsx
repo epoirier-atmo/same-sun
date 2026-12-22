@@ -2,7 +2,7 @@ import { dayAt, formatHours, formatLat, formatLon, KOPPEN, polarDays, sunDay, ye
 import { useEffect, useRef, useState } from 'react'
 import { getArticle, getPhotos, getWeather, useLive, why } from '../live'
 import { useUI } from '../scene/state'
-import { biggestGap, choose, compare, report, type Spot, showLine, startOver, useJourney, walk } from '../journey'
+import { biggestGap, choose, compare, hasGround, lookDown, report, type Spot, showLine, startOver, useJourney, walk } from '../journey'
 import { LOW_SUN, NoonSun, YearChart } from './Charts'
 import { nearWords } from './Line'
 import { Photos } from './Photos'
@@ -66,6 +66,7 @@ export function PlacePage() {
         {clock && <><br />{clock}. </>}<Now live={weather} />
       </p>
       <Photos live={photos} near={!found} again={() => { if (article.state === 'failed') askArticle(); askPhotos() }} />
+      {hasGround(p) && <p className="down"><button onClick={() => lookDown(p)}>See the lay of the land</button></p>}
       {p.pointNote && <p className="note">{p.kind} covering a wide area. Facts are for one point: {p.pointNote}.</p>}
       {!isHome && <SameSun p={p} origin={origin} now={now} />}
       {error && <p className="note" role="alert">{error}</p>}
@@ -88,10 +89,12 @@ export function PlacePage() {
         {isHome ? <>
           <button className="main" onClick={showLine}>Show who shares this sun</button>
           <button onClick={() => void walk()}>Walk the line</button>
+          {hasGround(p) && <button className="wider" onClick={() => lookDown(p)}>Lay of the land</button>}
           <button onClick={report}>Make a report</button>
         </> : <>
           <button className="main" onClick={() => compare(p)}>Compare with {origin.id ? origin.name : 'the point'}</button>
           <button onClick={showLine}>Back to the line</button>
+          {hasGround(p) && <button className="wider" onClick={() => lookDown(p)}>Lay of the land</button>}
         </>}
         <button className="plain" onClick={startOver}>Search again</button>
       </div>

@@ -1,9 +1,11 @@
-import { climateDistance, formatLat, formatLon, miles, openAtlas, type Place, type PlaceName, type Point, relatives, WIDEN, WIKI_ID } from '@same-sun/core'
+import { climateDistance, formatLat, formatLon, isMirror, miles, openAtlas, type Place, type PlaceName, type Point, relatives, toMap, WIDEN, WIKI_ID } from '@same-sun/core'
 import { groundAlong } from './ground'
 import { create } from 'zustand'
 import { getArticle } from './live'
+import { closeLand, openLand } from './land/land'
+import { landArea } from './scene/layout'
 import { asset, type Dot, scene } from './scene/state'
-import { arrive, backToLine, backToOpening, beside, besideView, nightfall, unroll, visit } from './scene/timelines'
+import { arrive, backToLine, backToOpening, beside, besideView, descend, nightfall, unroll, visit } from './scene/timelines'
 
 export const atlas = openAtlas(async (name) => {
   const r = await fetch(asset(`data/${name}.json`))
@@ -18,7 +20,7 @@ export interface Spot extends Place {
 export const LINE_WIDTH = WIDEN[0]
 
 interface Journey {
-  view: 'opening' | 'line' | 'place' | 'compare' | 'report' | 'relatives' | 'walk'
+  view: 'opening' | 'line' | 'place' | 'compare' | 'report' | 'relatives' | 'walk' | 'land'
   origin: Spot | null
   focus: Spot | null
   halfWidth: number
@@ -86,7 +88,7 @@ async function findLine() {
 const ref = (p: Point & { id: number }) => `${p.id}@${p.lat.toFixed(3)},${p.lon.toFixed(3)}`
 function address() {
   const { origin, focus, view } = get()
-  const hash = origin ? `#${ref(origin)}${view === 'report' || view === 'relatives' || view === 'walk' ? `/${view}` : view === 'line' || !focus ? '' : `/${ref(focus)}${view === 'compare' ? '/compare' : ''}`}` : ''
+  const hash = origin ? `#${ref(origin)}${view === 'report' || view === 'relatives' || view === 'walk' ? `/${view}` : view === 'line' || !focus ? '' : `/${ref(focus)}${view === 'compare' || view === 'land' ? `/${view}` : ''}`}` : ''
   if (hash !== location.hash) history.pushState(null, '', hash || location.pathname + location.search)
 }
 
@@ -125,6 +127,21 @@ export function open(p: Spot) {
   visit(p)
   address()
 }
+/** The ground around one place: hills, water, towns, and the line across it. */
+export function lookDown(p: Spot) {
+  const { origin } = get()
+  if (!origin) return
+  request++
+  const mirror = isMirror(p, origin)
+  set({ view: 'land', focus: p })
+  placeDots(true)
+  openLand(p, toMap({ lat: mirror ? -origin.lat : origin.lat, lon: 0 }).y, mirror, landArea())
+  descend(p)
+  address()
+}
+/** Open sea has nothing to show from above, and the map ends short of the poles. */
+export const hasGround = (p: Spot) => (!p.bare?.sea || (p.bare.near?.miles ?? 99) < 12) && Math.abs(p.lat) < 84
+useJourney.subscribe((s, old) => { if (old.view === 'land' && s.view !== 'land') closeLand() })
 /** Two places side by side, one globe each. */
 export function compare(p: Spot) {
   const { origin } = get()
@@ -211,7 +228,7 @@ export async function follow() {
   const { origin } = get()
   const same = origin && (home.id ? origin.id === home.id : origin.lat === home.lat && origin.lon === home.lon)
   if (!same) { const hash = location.hash; await choose(home as PlaceName); if (parts[1]) history.replaceState(null, '', hash) }
-  if (closer) { try { const p = await find(closer); (parts[2] === 'compare' ? compare : open)(p) } catch { set({ error: NO_DATA }) } }
+  if (closer) { try { const p = await find(closer); (parts[2] === 'compare' ? compare : parts[2] === 'land' && hasGround(p) ? lookDown : open)(p) } catch { set({ error: NO_DATA }) } }
   else if (parts[1] === 'report') report()
   else if (parts[1] === 'relatives') meetRelatives()
   else if (parts[1] === 'walk') await walk()

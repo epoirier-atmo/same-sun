@@ -21,7 +21,7 @@ The user types a city, landmark or natural feature. A watercolor globe turns to 
 - The first load is small, and it stays usable on a phone or an older laptop.
 
 ### Not in version 1
-A phone-first design (phones get a simple stacked layout and lower quality paint), multi-user, street-level maps, routing or booking.
+A phone-first design (phones get a simple stacked layout and lower quality paint), multi-user, street-level maps, routing or booking. (Added after launch: the lay of the land, a painted map of the ground around a place, from about 7 to 420 miles across. It has no streets, addresses or directions.)
 
 ## 2. Core experience
 

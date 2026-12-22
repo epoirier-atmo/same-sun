@@ -3,9 +3,11 @@ import common from '../shaders/common.glsl?raw'
 import globeFrag from '../shaders/globe.frag.glsl?raw'
 import paperFrag from '../shaders/paper.frag.glsl?raw'
 import ribbonFrag from '../shaders/ribbon.frag.glsl?raw'
+import landFrag from '../shaders/land.frag.glsl?raw'
 import splatFrag from '../shaders/splat.frag.glsl?raw'
 import splatVert from '../shaders/splat.vert.glsl?raw'
 import { camera, Pass, u } from './Pass'
+import { land as ground, type Sheet } from '../land/land'
 import { asset, scene, type Dot, type Ground, type Knob, type Paint, useUI } from './state'
 import { noiseVolume, paperTexture, splatGeometry } from './textures'
 
@@ -18,7 +20,7 @@ const unit = (p: { lat: number; lon: number }): [number, number, number] => [Mat
 
 
 /** CSS pixels, origin top left. */
-export interface Layout { cx: number; cy: number; r: number; /** Where splatter may land: left, right, then half width and lowest edge of the search field. */ keep: [number, number, number, number]; /** A second globe, painting everything right of `split`. */ second?: { cx: number; cy: number; r: number; lat: number; lon: number; split: number; dots: number[]; drop: { lat: number; lon: number } }; /** Lay the map flat instead: half its width and height in radians. */ strip?: [number, number]; /** The painted ground: the line's height on the page, and CSS pixels per degree and per meter. */ walk?: { base: number; ppd: number; tall: number } }
+export interface Layout { cx: number; cy: number; r: number; /** Where splatter may land: left, right, then half width and lowest edge of the search field. */ keep: [number, number, number, number]; /** A second globe, painting everything right of `split`. */ second?: { cx: number; cy: number; r: number; lat: number; lon: number; split: number; dots: number[]; drop: { lat: number; lon: number } }; /** Lay the map flat instead: half its width and height in radians. */ strip?: [number, number]; /** The painted ground: the line's height on the page, and CSS pixels per degree and per meter. */ walk?: { base: number; ppd: number; tall: number }; /** The ground around a place, over the globe. */ land?: { x: number; y: number; w: number; h: number; torn: readonly [number, number, number, number] } }
 
 export class Painter {
   private target = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, generateMipmaps: false })
@@ -90,10 +92,55 @@ export class Painter {
     for (const p of [this.unrolling, this.ribbon]) void this.gl.compileAsync(p.scene, camera).catch(() => {})
   }
 
+  private landPass: Pass | null = null
+  private landPaint = new Map<Sheet, THREE.DataTexture[]>()
+  prepareLand() {
+    if (this.landPass) return
+    this.landPass = new Pass((this.low ? '#define LOW\n' : '') + common + landFrag, {
+      ...u('uCss uPx uReliefM uClimateReady uEdge uLine uLineY uReveal uMirrored', 'uSize uTexels uHome uFrom'), uNoise: this.globe.mat.uniforms.uNoise, uClimate: this.globe.mat.uniforms.uClimate,
+      ...Object.fromEntries(['uGround', 'uShapes', 'uRoads', 'uLines'].map((n) => [n, { value: null }])), ...Object.fromEntries(['uArea', 'uTorn', 'uMap', 'uWorld', 'uGlobe'].map((n) => [n, { value: new THREE.Vector4() }])),
+    })
+    void this.gl.compileAsync(this.landPass.scene, camera).catch(() => {})
+  }
+  private landTextures(s: Sheet) {
+    let t = this.landPaint.get(s)
+    if (!t) {
+      const make = (data: Uint8Array | Uint16Array, format: THREE.PixelFormat, type: THREE.TextureDataType) => {
+        const x = new THREE.DataTexture(data as never, s.w, s.h, format, type)
+        x.minFilter = x.magFilter = THREE.LinearFilter; x.unpackAlignment = 1; x.needsUpdate = true
+        return x
+      }
+      t = [make(s.ground, THREE.RGBAFormat, THREE.UnsignedByteType), make(s.shapes, THREE.RGBAFormat, THREE.UnsignedByteType), make(s.roads, THREE.RGFormat, THREE.UnsignedByteType), make(s.lines, THREE.RedFormat, THREE.HalfFloatType)]
+      this.landPaint.set(s, t)
+    }
+    return t
+  }
+  /** The one or two paintings of the ground that are in play. */
+  private renderLand(p: Paint, k: Record<Knob, number>, area: NonNullable<Layout['land']>, tw: number, th: number, css: number) {
+    this.prepareLand()
+    const f = this.landPass!, at = ground
+    for (const [s, t] of this.landPaint) if (!at.sheets.includes(s)) { for (const x of t) x.dispose(); this.landPaint.delete(s) }
+    // Map position of pixel 0, and per pixel. The map runs down, pixels run up.
+    const per = 1 / at.k / css, x0 = at.x - (area.x + area.w / 2) / at.k, y0 = at.y + (th / css - area.y - area.h / 2) / at.k
+    const pixel = (x: number, y: number) => [(x - x0) / per, (y0 - y) / per]
+    f.set('uSize', [tw, th]); f.set('uArea', [area.x * css, th - (area.y + area.h) * css, area.w * css, area.h * css]); f.set('uTorn', [...area.torn])
+    f.set('uGlobe', [x0, per, y0, -per]); f.set('uPx', 1.25 / css); f.set('uClimateReady', this.climateReady ? 1 : 0); f.set('uEdge', k.edge / 2); f.set('uLine', k.line)
+    f.set('uHome', pixel(at.home.x, at.home.y)); f.set('uLineY', pixel(0, at.line)[1]); f.set('uMirrored', at.mirror ? 1 : 0)
+    for (const s of at.sheets) {
+      const scale = 2 ** (s.level / 2) * 1.25, wide = s.rect.x1 - s.rect.x0, tall = s.rect.y1 - s.rect.y0, t = this.landTextures(s)
+      f.set('uGround', t[0]); f.set('uShapes', t[1]); f.set('uRoads', t[2]); f.set('uLines', t[3])
+      f.set('uMap', [(x0 - s.rect.x0) / wide, (y0 - s.rect.y0) / tall, per / wide, -per / tall]); f.set('uTexels', [s.w, s.h])
+      f.set('uWorld', [(x0 - at.home.x) * scale, (at.home.y - y0) * scale, per * scale, per * scale]); f.set('uCss', (wide * scale) / s.w)
+      f.set('uReliefM', s.relief); f.set('uReveal', Math.min(p.cover, s.shown)); f.set('uFrom', pixel(s.from.x, s.from.y))
+      this.gl.render(f.scene, camera)
+    }
+  }
+
   dispose() {
+    for (const t of this.landPaint.values()) for (const x of t) x.dispose()
     const shared = new Set<unknown>([noiseVolume(), paperTexture()]) // other painters use them too
     this.target.dispose()
-    for (const p of [this.globe, this.splat, this.paper, this.ribbon, this.unrolling]) {
+    for (const p of [this.globe, this.splat, this.paper, this.ribbon, this.unrolling, this.landPass]) {
       if (!p) continue
       for (const u of Object.values(p.mat.uniforms)) if (u.value instanceof THREE.Texture && !shared.has(u.value)) u.value.dispose()
       p.mat.dispose()
@@ -134,8 +181,8 @@ export class Painter {
       gl.render(g.scene, camera)
       gl.render(d.scene, camera)
     }
-    const two = layout.second
-    if (two) {
+    const two = layout.second, covered = !!layout.land && p.cover >= 1 && ground.sheets.length > 0
+    if (covered) { /* the globe is under the ground now */ } else if (two) {
       // Each globe paints its own side of the sheet.
       const x = Math.round(two.split * dpr * s)
       this.target.scissorTest = true
@@ -145,18 +192,19 @@ export class Painter {
       one(two, two, { pencil: p.pencil2, reveal: p.reveal2, wet: p.wet2 }, dots.filter((q) => two.dots.includes(q.id)), two.drop)
       this.target.scissorTest = false; this.target.scissor.set(0, 0, tw, th)
     } else if (!(walk && p.ribbon >= 1)) one(layout, p, p, dots, FIRST_DROP)
-    const { ground } = scene
-    if (walk && p.ribbon > 0 && ground && this.ribbon) {
+    if (layout.land && ground.sheets.length) this.renderLand(p, k, layout.land, tw, th, dpr * s)
+    const along = scene.ground
+    if (walk && p.ribbon > 0 && along && this.ribbon) {
       const f = this.ribbon
-      if (this.groundOf !== ground) {
-        this.groundOf = ground
+      if (this.groundOf !== along) {
+        this.groundOf = along
         ;(f.mat.uniforms.uGround.value as THREE.Texture | null)?.dispose()
-        const t = new THREE.DataTexture(ground.cells, 2160, 2, THREE.RGBAFormat, THREE.FloatType)
+        const t = new THREE.DataTexture(along.cells, 2160, 2, THREE.RGBAFormat, THREE.FloatType)
         t.needsUpdate = true
         f.set('uGround', t)
       }
       f.set('uSize', [tw, th]); f.set('uAt', p.lon); f.set('uPpd', walk.ppd * dpr * s); f.set('uBase', (size.y - walk.base * dpr) * s)
-      f.set('uPx', 1.6 / (dpr * s)); f.set('uTall', walk.tall * dpr * s); f.set('uLat', ground.lat * RAD)
+      f.set('uPx', 1.6 / (dpr * s)); f.set('uTall', walk.tall * dpr * s); f.set('uLat', along.lat * RAD)
       f.set('uReveal', p.ribbon); f.set('uClimateReady', this.climateReady ? 1 : 0); f.set('uEdge', k.edge / 2); f.set('uLine', k.line)
       const marks = f.mat.uniforms.uMark.value as THREE.Vector3[], shown = dots.filter((q) => q.kind !== 'mirror')
       for (let i = 0; i < DOTS; i++) { const q = shown[i]; if (q) marks[i].set((((((q.lon - p.lon) % 360) + 540) % 360) - 180) * walk.ppd * dpr * s, q.open, q.size); else marks[i].set(0, 0, 0) }

@@ -9,7 +9,7 @@ const LINE = { stroke: 0, mirror: 0, bloom: 0 }
 const LINE_DONE = { stroke: 1, mirror: 1, bloom: 1 }
 
 // Separate timelines, so one can be interrupted without upsetting the others.
-const running: Partial<Record<'wash' | 'line' | 'camera' | 'frame' | 'second' | 'roll' | 'night', gsap.core.Timeline>> = {}
+const running: Partial<Record<'wash' | 'line' | 'camera' | 'frame' | 'second' | 'roll' | 'night' | 'cover', gsap.core.Timeline>> = {}
 function fresh(name: keyof typeof running) { running[name]?.kill(); return (running[name] = gsap.timeline()) }
 /** Photos on the page add theirs here, so input can hurry them too. */
 export const extra = new Set<gsap.core.Timeline>()
@@ -44,9 +44,10 @@ export function paintLine(delay = 0) {
     .to(paint, { mirror: 1, duration: 2.6, ease: 'power1.inOut' }, delay + 2.1)
 }
 
-type Frame = 'opening' | 'line' | 'place' | 'compare' | 'walk'
+type Frame = 'opening' | 'line' | 'place' | 'compare' | 'walk' | 'land'
 export function frameAs(f: Frame, duration = 1.6) {
-  const to = { opening: 0, line: 0, place: 0, compare: 0, walk: 0, [f]: 1 }
+  const to = { opening: 0, line: 0, place: 0, compare: 0, walk: 0, land: 0, [f]: 1 }
+  if (f !== 'land' && paint.cover > 0) uncover()
   if (f !== 'walk' && paint.flat > 0) rollUp()
   const t = fresh('frame')
   if (calm()) { Object.assign(paint, to); return t }
@@ -99,6 +100,17 @@ export function arrive(o: View) {
     },
   }, landed + 0.35)
 }
+/** Down to the ground. The local map paints itself over the globe once it has arrived. */
+export function descend(p: View) {
+  running.cover?.kill(); paint.cover = 0
+  frameAs('land', 1.9)
+  fly(fresh('camera'), { lat: Math.max(-80, Math.min(80, p.lat)), lon: p.lon })
+}
+function uncover() {
+  gsap.killTweensOf(paint, 'cover')
+  if (calm()) { fresh('cover'); paint.cover = 0; return }
+  fresh('cover').to(paint, { cover: 0, duration: 0.7, ease: 'power1.out' })
+}
 export function visit(p: View) { frameAs('place'); fly(fresh('camera'), closeView(p)) }
 /** The two globes of a comparison look straight at their own place. */
 export const besideView = (p: View): View => ({ lat: p.lat * 0.42, lon: p.lon })
@@ -145,7 +157,7 @@ export function backToOpening() {
 
 /** Any input hurries the paint along to its finished state. */
 export function hurry() {
-  const speed = { wash: 7, line: 5, camera: 5, frame: 3, second: 4, roll: 3, night: 4 }
+  const speed = { wash: 7, line: 5, camera: 5, frame: 3, second: 4, roll: 3, night: 4, cover: 2 }
   for (const [name, t] of Object.entries(running)) if (t.isActive()) t.timeScale(speed[name as keyof typeof speed])
   for (const t of extra) if (t.isActive()) t.timeScale(3); else if (t.progress() === 1) extra.delete(t)
 }

@@ -9,6 +9,7 @@ It is a hobby project and a static site: everything runs in the browser, with no
 - **Find your line.** Search for a place or a landmark, watch its latitude get painted around the globe, and meet the places that share it, with their climate, sun, weather, photos and a short description.
 - **Compare** any two places side by side.
 - **Walk the line.** The globe unrolls, and you travel all the way around over real mountains and sea floor.
+- **See the lay of the land:** the ground around a place, painted, to drag and zoom from about 7 to 420 miles across.
 - **Meet the relatives:** the three people who live opposite you, and your climate twin and stranger.
 - **Turn the year** and watch the night side move.
 - **Make a report** to print, save as a PDF or download as a single web page.

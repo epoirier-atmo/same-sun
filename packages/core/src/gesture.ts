@@ -11,6 +11,8 @@ export class Gesture {
   traveled = 0
   private pinched = false
 
+  /** The point between the fingers. */
+  get middle(): Finger { const f = [...this.fingers.values()].slice(0, 2); return f.length ? { x: f.reduce((s, p) => s + p.x, 0) / f.length, y: f.reduce((s, p) => s + p.y, 0) / f.length } : { x: 0, y: 0 } }
   get held() { return this.fingers.size > 0 }
 
   down(id: number, x: number, y: number, t: number) {

@@ -1,7 +1,8 @@
 import { Canvas } from '@react-three/fiber'
 import { formatLat } from '@same-sun/core'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
-import { atlas, follow, showLine, useJourney } from './journey'
+import { nudge } from './land/land'
+import { atlas, follow, open as openPlace, showLine, useJourney } from './journey'
 import { Globe } from './scene/Globe'
 import { sheet } from './scene/layout'
 import { paint, still, useUI } from './scene/state'
@@ -14,6 +15,7 @@ import { Line } from './ui/Line'
 import { Compare } from './ui/Compare'
 import { Relatives } from './ui/Relatives'
 import { Walk } from './ui/Walk'
+import { Land } from './ui/Land'
 import { PlacePage } from './ui/PlacePage'
 import { Search } from './ui/Search'
 import { Settings } from './ui/Settings'
@@ -28,9 +30,10 @@ const canPaint = (() => { try { return !!document.createElement('canvas').getCon
 /** Escape closes what is on top, then goes back to the line. */
 function stepBack() {
   if (document.querySelector('dialog[open]')) return // closes itself
-  const open = document.querySelector<HTMLDetailsElement>('main > details[open], .why[open]'), { view } = useJourney.getState()
+  const open = document.querySelector<HTMLDetailsElement>('main > details[open], .why[open]'), { view, focus } = useJourney.getState()
   if (open) { open.open = false; open.querySelector('summary')?.focus() }
   else if (useYear.getState().open && view === 'line') useYear.setState({ open: false })
+  else if (view === 'land' && focus) openPlace(focus)
   else if (view !== 'opening' && view !== 'line') showLine()
 }
 const TURNS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
@@ -49,6 +52,11 @@ export function App() {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
       // The globe has the arrow keys unless something else is in use.
       const free = document.activeElement === document.body || document.activeElement?.classList.contains('turner'), { view } = useJourney.getState()
+      if (view === 'land' && !(e.target instanceof HTMLInputElement)) {
+        if (TURNS[e.key]) { e.preventDefault(); nudge(...TURNS[e.key], 1) }
+        if (e.key === '+' || e.key === '=') nudge(0, 0, 1.5)
+        if (e.key === '-') nudge(0, 0, 1 / 1.5)
+      }
       if (free && ['opening', 'line', 'place'].includes(view)) {
         if (TURNS[e.key]) { e.preventDefault(); turn(...TURNS[e.key], 1) }
         if (e.key === '+' || e.key === '=') turn(0, 0, 1.25)
@@ -90,6 +98,7 @@ export function App() {
           {view === 'compare' && <Compare />}
           {view === 'relatives' && <Relatives />}
           {view === 'walk' && <Walk />}
+          {view === 'land' && <Land />}
           {view === 'opening' && error && <p className="oops" role="alert">{error}</p>}
           {!canPaint && ['opening', 'line', 'place', 'walk'].includes(view) && <p className="oops unpainted" role="alert">This browser cannot paint the globe, which needs WebGL 2. Search and places still work.</p>}
           {failed && <p className="oops" role="alert">The globe could not be loaded. Check your connection and reload the page.</p>}
