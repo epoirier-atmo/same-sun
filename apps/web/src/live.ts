@@ -1,6 +1,6 @@
 // Weather, articles and photos, asked for from the browser and kept there.
 // Saved answers are a bonus: everything here also works without them.
-import { type Article, articleImagesUrl, articleSearchUrl, articleUrl, choosePhotos, CONTACT, landmarkUrl, nearbyPhotosUrl, type Photo, photosUrl, pickArticle, type PlaceName, type Point, readArticleImages, readLandmarks, readPhotos, readWeather, retryAfter, tolerance, type Weather, weatherUrl, WIKI_ID } from '@same-sun/core'
+import { type Article, articleImagesUrl, articleSearchUrl, articleUrl, choosePhotos, CONTACT, landmarkUrl, nearbyPhotosUrl, type Photo, photosUrl, pickArticle, type PlaceName, type Point, readArticleImages, readLandmarks, readPhotos, readWeather, photoOrder, readSights, retryAfter, sightRadius, sightsUrl, tolerance, type Weather, weatherUrl, WIKI_ID } from '@same-sun/core'
 import { useEffect, useState } from 'react'
 
 const HOUR = 3600e3, MONTH = 30 * 24 * HOUR
@@ -96,10 +96,11 @@ export async function getArticle(p: PlaceName, signal?: AbortSignal): Promise<Ar
 }
 export async function getPhotos(p: PlaceName, article: Article | null, width: 500 | 960, signal?: AbortSignal): Promise<Photo[]> {
   const lists: Photo[][] = []
-  if (article) {
-    const files = readArticleImages(await wiki(articleImagesUrl(article.pageId), signal), article.lead)
-    if (files.length) lists.push(readPhotos(await wiki(photosUrl(files, width), signal), files))
-  }
+  const inArticle = article ? readArticleImages(await wiki(articleImagesUrl(article.pageId), signal), article.lead) : []
+  // Well known sights say more about a town than whatever its article happens to picture. The page can do without them.
+  const sights = sightRadius(p) ? await wiki(sightsUrl(p), signal).then(readSights, () => []) : []
+  const files = photoOrder(inArticle, sights, article?.lead ?? null)
+  if (files.length) lists.push(readPhotos(await wiki(photosUrl(files, width), signal), files))
   // Photos taken nearby fill the gaps, except for deserts and ranges, where one point says little.
   if (choosePhotos(lists).length < 8 && tolerance(p) < 1000) {
     try { lists.push(readPhotos(await wiki(nearbyPhotosUrl(p, width), signal))) } catch (e) { if (!lists.flat().length) throw e }

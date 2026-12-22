@@ -65,6 +65,25 @@ export function mergeLandmarks(text: string, places: PlaceName[], marks: PlaceNa
   return [...exact, ...places.slice(0, limit - fresh.length), ...rest]
 }
 
+// ---- sights ----------------------------------------------------------------
+// Read Dec 22, 2026: Help:CirrusSearch (nearcoord) and API:Search (srqiprofile).
+/** How far to look for sights, in km. Zero where one point says little or the place is a sight itself. */
+export const sightRadius = (p: PlaceName & { population?: number }) => (!p.country || p.id >= WIKI_ID || p.id <= 0 ? 0 : (p.population ?? 0) >= 100_000 ? 12 : (p.population ?? 0) >= 15_000 ? 8 : 4)
+/** Articles about things near a town, the most read first. */
+export const sightsUrl = (p: PlaceName & { population?: number }) => api(WIKIPEDIA, { action: 'query', generator: 'search', gsrsearch: `nearcoord:${sightRadius(p)}km,${p.lat},${p.lon}`, gsrqiprofile: 'popular_inclinks_pv', gsrlimit: '40', prop: 'pageimages|description', piprop: 'name', pilimit: 'max' })
+const SIGHT = /\b(museums?|palace|monaster(y|ies)|temple|pagoda|shrine|mosque|church|cathedral|basilica|chapel|abbey|synagogue|fort(ress)?|fortification|citadel|castle|walls?|gate|towers?|bridge|stadium|arena|ballpark|parks?|gardens?|squares?|plaza|beach|islands?|lakes?|mountains?|hill|volcano|rivers?|waterfalls?|falls|caves?|sinkhole|canyon|bay|preserve|reserve|protected|market|souk|bazaar|theat(re|er)|opera|monuments?|memorial|statue|tombs?|mausoleum|zoo|aquarium|skyscrapers?|building|ruins|archaeological|histor(ic|ical)|heritage|landmark|waterfront|harbou?r|promenade|boulevard|street|old town|quarter|observatory|tramway|cable car|lighthouse|pier|tourist|spring|forest)\b/i
+const NOT_A_SIGHT = /\b(attack|bomb(ing|er)|shooting|killing|murders?|massacre|assassination|riots?|battle(ship)?|war|raid|siege|coup|revolution|uprising|incident|crash|crush|disaster|explosion|fire|earthquake|prison|jail|cemetery|crematorium|concentration|camp|military|navy|army|police|schools?|academy|college(?! football)|hospital|company|newspaper|championship|cup|festival|organi[sz]ation|diocese|ministry|parliament|legislature|artifact|defunct|demolished|former country|kingdom|empire|person|plan|station)\b/i
+/** Lead photos of the best known sights. Popular also means crimes and battles, so an article has to describe something to look at. */
+export function readSights(json: unknown, count = 7): string[] {
+  const good = pagesOf(json).filter((q) => q.pageimage && /\.jpe?g$/i.test(q.pageimage) && SIGHT.test(q.description ?? '') && !NOT_A_SIGHT.test(`${q.title} ${q.description}`))
+  return [...new Set(good.sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map((q) => q.pageimage!.replaceAll('_', ' ')))].slice(0, count)
+}
+/** The article's lead photo, then the sights, then the rest of the article. */
+export const photoOrder = (inArticle: string[], sights: string[], lead: string | null) => {
+  const first = lead?.replaceAll('_', ' ')
+  return [...new Set([...inArticle.filter((f) => f === first), ...sights, ...inArticle])].slice(0, 40)
+}
+
 // ---- photos ----------------------------------------------------------------
 export const articleImagesUrl = (pageId: number) => api(WIKIPEDIA, { action: 'parse', pageid: String(pageId), prop: 'images' })
 /** Photo files in reading order, lead image first. */

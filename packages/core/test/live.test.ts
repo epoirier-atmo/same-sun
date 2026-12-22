@@ -1,7 +1,7 @@
 // Hand-written answers in the shape the APIs return. No real data is stored here.
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { articleUrl, choosePhotos, mergeLandmarks, type Photo, pickArticle, type PlaceName, readArticleImages, readLandmarks, readPhotos, readWeather, retryAfter, textOf, tidyText, weatherUrl, weatherWords, WIKI_ID } from '../src/index.ts'
+import { articleUrl, choosePhotos, mergeLandmarks, type Photo, pickArticle, type PlaceName, readArticleImages, readLandmarks, readPhotos, readWeather, retryAfter, textOf, tidyText, weatherUrl, weatherWords, WIKI_ID, photoOrder, readSights, sightRadius } from '../src/index.ts'
 
 const town = (name: string, lat: number, lon: number, more: Partial<PlaceName> = {}): PlaceName => ({ id: 1, name, kind: 'Town', country: 'US', countryName: 'United States', admin: 'Florida', lat, lon, ...more })
 const page = (title: string, lat: number | null, lon = 0, more = {}) => ({ pageid: 5, title, extract: `${title} is a place.`, canonicalurl: 'https://en.wikipedia.org/wiki/X', ...(lat !== null && { coordinates: [{ lat, lon }] }), ...more })
@@ -99,4 +99,19 @@ test('waiting follows the server, and gives up politely', () => {
   assert.equal(retryAfter(429, '7', 0), 7); assert.equal(retryAfter(503, null, 0), 5); assert.equal(retryAfter(503, null, 1), 10)
   assert.equal(retryAfter(429, '600', 0), null); assert.equal(retryAfter(404, '1', 0), null); assert.equal(retryAfter(429, '1', 2), null)
   assert.equal(retryAfter(429, new Date(20_000).toUTCString(), 0, 10_000), 10)
+})
+
+describe('sights', () => {
+  const hit = (title: string, description: string, pageimage: string | undefined, index: number) => ({ title, description, pageimage, index })
+  const json = { query: { pages: [
+    hit('Devil’s Millhopper', 'State park in Florida', 'Sink_hole.jpg', 3), hit('Ben Hill Griffin Stadium', 'American college football stadium', 'Stadium.jpg', 1),
+    hit('2022 Shah Cheragh attack', '2022 mass shooting at a shrine', 'Attack.jpg', 0), hit('Drapchi Prison', 'Prison building', 'Prison.jpg', 4), hit('Tirpitz', 'Battleship memorial', 'Ship.jpg', 5),
+    hit('Gainesville Airport', 'Airport in Florida', 'Air.jpg', 6), hit('Museum', 'Art museum', undefined, 7), hit('Harn', 'Art museum', 'Logo.svg', 8)] } }
+  test('things to look at, most read first, without crimes, wars or logos', () => assert.deepEqual(readSights(json), ['Stadium.jpg', 'Sink hole.jpg']))
+  test('broken answers give nothing', () => { for (const j of [null, {}, { error: 1 }]) assert.deepEqual(readSights(j), []) })
+  test('lead photo first, then sights, then the article', () => assert.deepEqual(photoOrder(['A b.jpg', 'C.jpg'], ['S.jpg', 'C.jpg'], 'A_b.jpg'), ['A b.jpg', 'S.jpg', 'C.jpg']))
+  test('only towns have sights around them', () => {
+    const p = { id: 5, name: 'X', kind: 'City', country: 'US', countryName: null, admin: null, lat: 1, lon: 2 }
+    assert.deepEqual([sightRadius({ ...p, population: 2e5 }), sightRadius({ ...p, population: 900 }), sightRadius({ ...p, country: '' }), sightRadius({ ...p, id: WIKI_ID + 1 })], [12, 4, 0, 0])
+  })
 })
