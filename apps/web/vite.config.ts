@@ -19,7 +19,22 @@ function fingerprint() {
 function extras(version: string): Plugin {
   return {
     name: 'same-sun-extras', apply: 'build',
+    transformIndexHtml(html) {
+      const tag = (property: string, content: string) => ({ tag: 'meta', attrs: { property, content }, injectTo: 'head' as const })
+      // Link previews need a full address, which only the deploy workflow knows.
+      const site = process.env.SITE_URL?.replace(/\/*$/, '/')
+      return { html, tags: [
+        { tag: 'link', attrs: { rel: 'manifest', href: './manifest.webmanifest' }, injectTo: 'head' as const },
+        tag('og:title', 'Same Sun'), tag('og:type', 'website'), tag('og:description', 'A watercolor globe of the places that share your latitude.'),
+        ...(site ? [tag('og:url', site), tag('og:image', `${site}icons/preview.jpg`), tag('og:image:alt', 'A watercolor globe with one latitude painted around it')] : []),
+      ] }
+    },
     generateBundle(_, bundle) {
+      for (const f of ['192.png', '512.png', 'preview.jpg']) this.emitFile({ type: 'asset', fileName: `icons/${f}`, source: readFileSync(here(`icons/${f}`)) })
+      this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify({
+        name: 'Same Sun', short_name: 'Same Sun', description: 'A watercolor globe of the places that share your latitude.', start_url: './', scope: './', display: 'standalone',
+        background_color: '#f4f3ee', theme_color: '#f4f3ee', icons: [192, 512].map((n) => ({ src: `icons/${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })),
+      }) })
       const files = Object.keys(bundle).filter((f) => /\.(js|css)$/.test(f))
       const latin = Object.keys(bundle).filter((f) => /-latin-\d+-normal.*\.woff2$/.test(f))
       const app = createHash('sha256').update(files.sort().join()).update(version).digest('hex').slice(0, 10)

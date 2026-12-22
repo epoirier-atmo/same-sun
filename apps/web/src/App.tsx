@@ -1,9 +1,9 @@
 import { Canvas } from '@react-three/fiber'
 import { lazy, Suspense, useCallback, useEffect, useRef } from 'react'
-import { atlas, follow, useJourney } from './journey'
+import { atlas, follow, showLine, useJourney } from './journey'
 import { Globe } from './scene/Globe'
 import { paint, still, useUI } from './scene/state'
-import { hurry, paintGlobe } from './scene/timelines'
+import { hurry, paintGlobe, turn } from './scene/timelines'
 import { PaintFilters } from './ui/Charts'
 import { DebugPanel } from './ui/DebugPanel'
 import { Photo } from './ui/Photo'
@@ -15,9 +15,23 @@ import { Walk } from './ui/Walk'
 import { PlacePage } from './ui/PlacePage'
 import { Search } from './ui/Search'
 import { Settings } from './ui/Settings'
+import { useYear } from './ui/Year'
 
 // Only loaded when someone asks for a report.
 const Report = lazy(() => import('./report/Report').then((m) => ({ default: m.Report })))
+
+/** Without WebGL 2 there is no globe, but every word and number still works. */
+const canPaint = (() => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } })()
+
+/** Escape closes what is on top, then goes back to the line. */
+function stepBack() {
+  if (document.querySelector('dialog[open]')) return // closes itself
+  const open = document.querySelector<HTMLDetailsElement>('main > details[open], .why[open]'), { view } = useJourney.getState()
+  if (open) { open.open = false; open.querySelector('summary')?.focus() }
+  else if (useYear.getState().open && view === 'line') useYear.setState({ open: false })
+  else if (view !== 'opening' && view !== 'line') showLine()
+}
+const TURNS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
 
 export function App() {
   const view = useJourney((s) => s.view), error = useJourney((s) => s.error)
@@ -27,7 +41,15 @@ export function App() {
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       hurry()
+      if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement && e.target.closest('.search'))) stepBack() // the search field has its own Escape
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
+      // The globe has the arrow keys unless something else is in use.
+      const free = document.activeElement === document.body || document.activeElement?.classList.contains('turner'), { view } = useJourney.getState()
+      if (free && ['opening', 'line', 'place'].includes(view)) {
+        if (TURNS[e.key]) { e.preventDefault(); turn(...TURNS[e.key], 1) }
+        if (e.key === '+' || e.key === '=') turn(0, 0, 1.25)
+        if (e.key === '-') turn(0, 0, 0.8)
+      }
       if (e.key === 'd' || e.key === 'D') useUI.setState((s) => ({ debug: !s.debug }))
     }
     const go = () => void follow()
@@ -43,15 +65,17 @@ export function App() {
     // Once the globe is in, fetch what typing will need.
     setTimeout(() => void atlas.warm().catch(() => {}), 2500)
   }, [])
+  useEffect(() => { if (!canPaint) ready() }, [ready])
   return (
     <>
-      <Canvas className="sheet" flat linear dpr={quality === 'low' ? [1, 1.25] : [1, 2]} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }} resize={{ debounce: 0 }}>
+      {canPaint && <Canvas className="sheet" flat linear dpr={quality === 'low' ? [1, 1.25] : [1, 2]} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }} resize={{ debounce: 0 }}>
         <Globe onReady={ready} />
-      </Canvas>
+      </Canvas>}
       {import.meta.env.DEV && still === 'photo' && <div className="sample"><Photo seed={1} onFail={() => console.error('Run npm run setup for the sample photo')} photo={{ src: __SAMPLE__, title: 'Sample', page: '', width: 1024, height: 683, author: 'danielbuechele', license: 'CC BY 2.0', licenseUrl: null, caption: null }} /></div>}
       {!still && <>
         <PaintFilters />
         <Labels />
+        {(view === 'opening' || view === 'line') && <div className="turner" tabIndex={0} role="group" aria-label="Globe. Arrow keys turn it, plus and minus zoom." />}
         <main className={`${view}${close ? ' close' : ''}`}>
           {view === 'opening' && <h1 className="title">Same Sun</h1>}
           <Search />
@@ -61,6 +85,7 @@ export function App() {
           {view === 'relatives' && <Relatives />}
           {view === 'walk' && <Walk />}
           {view === 'opening' && error && <p className="oops" role="alert">{error}</p>}
+          {!canPaint && ['opening', 'line', 'place', 'walk'].includes(view) && <p className="oops unpainted" role="alert">This browser cannot paint the globe, which needs WebGL 2. Search and places still work.</p>}
           {failed && <p className="oops" role="alert">The globe could not be loaded. Check your connection and reload the page.</p>}
           <Settings />
         </main>

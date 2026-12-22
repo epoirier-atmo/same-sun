@@ -99,3 +99,14 @@ The owner chose GitHub Pages hosting. This replaces the local server in the orig
 - **The year dial keeps the time of day and changes the date.** Daylight on it is for the whole line. The night side is painted with the real position of the sun.
 - **The relatives give time by the sun,** not by the clock, because most of them are at sea.
 - **Distance to the sea is measured along the line,** west and east. Water has to be at least 100 miles wide to count.
+
+## Phase 6
+
+- **No desktop app.** The site can be installed from the browser with its own icon and works offline, so a separate app would add upkeep and little else.
+- **The icon, the link preview and the README clip are painted by the app itself.** Scripts make them again. They show no photos, so they need no credits.
+- **Publishing is started by hand** and runs the setup, type check and tests first. Downloads are cached between runs, to go easy on the public servers.
+- **Link previews need a full web address,** so the workflow passes it in. A local build leaves those two tags out.
+- **Arrow keys turn the globe** unless something else has the focus. Esc closes what is on top, then goes back to the line.
+- **Without WebGL 2 there is no globe,** but search, places, charts and photos still work, and a message says so.
+- **Text contrast was measured from screenshots** of every screen, against what is really painted behind each word: at least 4.5 to 1, or 3 to 1 for large text.
+- **Checked in Chromium, WebKit and Firefox.** WebKit is the engine in Safari, but not Safari itself.

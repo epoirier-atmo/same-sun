@@ -160,3 +160,12 @@ export const GLOBE_STAGES: Partial<Paint>[] = [
   { ...GLOBE_DONE, ...LINE_DONE },
 ]
 export function holdGlobe(i: number) { fresh('wash'); fresh('line'); paint.ink = 1; Object.assign(paint, GLOBE_STAGES[i]) }
+
+/** Turns the globe from the keyboard, a step at a time. */
+export function turn(east: number, north: number, zoom: number) {
+  const step = 14 / paint.zoom
+  const to = { lon: paint.lon + east * step, lat: Math.max(-80, Math.min(80, paint.lat + north * step)), zoom: Math.max(0.7, Math.min(4, paint.zoom * zoom)) }
+  letGo()
+  if (calm()) { Object.assign(paint, to); return }
+  fresh('camera').to(paint, { ...to, duration: 0.45, ease: 'power2.out' })
+}

@@ -223,3 +223,14 @@ section.walk footer { position: absolute; left: 2.2vw; right: 9vw; bottom: 2.2vh
   .why p { position: static; width: auto; margin-top: 0.6rem; } .beside > .actions { flex-wrap: wrap; }
   section.walk header { flex-direction: column; padding: 1.2rem 20px 0; } section.walk h1 { font-size: 2.2rem; } .region { font-size: 1.1rem; } .post { font-size: 0.9rem; padding-top: 19vh; } .post::before { height: calc(19vh - 20px); } section.walk footer { flex-direction: column-reverse; gap: 0.5rem; left: 20px; right: 90px; }
 }
+
+/* Nothing to see until it is reached with the keyboard: then the whole sheet is outlined. */
+.turner { position: fixed; inset: 0; pointer-events: none; } .turner:focus-visible { outline: 2px solid var(--ink); outline-offset: -6px; }
+.settings .keys { margin: 0.8rem 0; font-size: 0.92rem; }
+@media (hover: none) { .settings .keys { display: none; } }
+
+/* Firefox draws a table's caption outside the clipped table. */
+.for-readers caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+main.close .more { padding: 0.7rem 0.8rem; background: var(--paper); border-radius: 4px; }
+.oops.unpainted { max-width: 19rem; } main:not(.opening) > .oops.unpainted { left: 42vw; top: 42vh; bottom: auto; }
+@media (max-width: 819px) { main:not(.opening) > .oops.unpainted { left: 50%; top: 14vh; width: 80vw; } }

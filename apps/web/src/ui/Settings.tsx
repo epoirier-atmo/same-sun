@@ -29,6 +29,7 @@ export function Settings() {
           })}
           <button className="link" onClick={reset}>Back to the original look</button>
         </details>
+        <p className="keys">Keys: arrows turn the globe, + and - zoom, Esc goes back.</p>
         <button className="link" onClick={() => void forgetSaved().then(() => setCleared(true))}>{cleared ? 'Cleared' : 'Clear saved photos and weather'}</button>
         <button className="link" onClick={() => setCredits(true)}>Credits and sources</button>
       </div>
