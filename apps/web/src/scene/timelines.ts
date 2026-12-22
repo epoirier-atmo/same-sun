@@ -71,8 +71,8 @@ export function hurry() {
 
 /** The four frames of design/7-how-paint-moves.jpg. */
 export const GLOBE_STAGES: Partial<Paint>[] = [
-  { ...GLOBE, pencil: 1, reveal: 0.22 },
-  { ...GLOBE, pencil: 1, reveal: 0.6 },
+  { ...GLOBE, pencil: 1, reveal: 0.27 },
+  { ...GLOBE, pencil: 1, reveal: 0.55 },
   { ...GLOBE, pencil: 1, reveal: 1 },
   GLOBE_DONE,
 ]

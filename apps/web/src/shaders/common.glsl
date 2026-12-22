@@ -26,8 +26,9 @@ const mat3 TURN = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60);
 vec2 fbm2(vec3 p, float s, float seed) {
   vec3 q = TURN * p / (s * 8.0) + vec3(seed * 0.377, seed * 0.193, seed * 0.619);
   vec2 a = texture(uNoise, q).rg - 0.5;
+  if (s < 30.0) return clamp(0.5 + a, 0.0, 1.0); // already finer than the volume
   vec2 b = texture(uNoise, q.zxy * 5.3 + 0.31).gr - 0.5;
-  return clamp(0.5 + a * 0.94 + b * 0.34, 0.0, 1.0);
+  return clamp(0.5 + a * 0.99 + b * 0.13, 0.0, 1.0);
 }
 float fbm(vec3 p, float s, float seed) { return fbm2(p, s, seed).x; }
 

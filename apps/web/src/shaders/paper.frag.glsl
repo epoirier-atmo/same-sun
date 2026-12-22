@@ -32,7 +32,7 @@ void main() {
   // Color creeps a hair along the fibers of the sheet.
   vec2 st = gl_FragCoord.xy * uInvScreen + (tooth.gb - 0.5) * uInvScreen * uBleed;
   vec4 raw = texture(uPaint, st);
-  vec4 c = uSmooth > 0.0 ? mix(raw, kuwahara(st), uSmooth) : raw;
+  vec4 c = uSmooth > 0.0 && raw.a > 0.0 ? mix(raw, kuwahara(st), uSmooth) : raw;
   vec3 od = max(-log(max(c.rgb, 0.004) / PAPER), 0.0);
   od *= 1.0 + c.a * grain * uGrain * uPaperGrain * 2.0;
   vec3 col = PAPER * exp(-od) * (1.0 + (tooth.b - 0.5) * uTooth);

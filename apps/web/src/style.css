@@ -9,7 +9,7 @@ h1 { position: absolute; left: 48px; top: 36px; margin: 0; font: 400 28px/1.2 'A
 figure { position: absolute; right: 5vw; top: 50%; width: min(29vw, 640px); margin: 0; transform: translateY(-50%); }
 #photo-slot { aspect-ratio: 1024 / 683; }
 figcaption { margin-top: 26px; font-size: 16px; }
-.debug { position: fixed; left: 20px; top: 88px; bottom: 20px; width: 304px; overflow-y: auto; padding: 14px 16px; background: #fbfaf6f2; border: 1px solid #26334d33; border-radius: 6px; font-size: 14px; line-height: 1.35; }
+.debug { position: fixed; left: 20px; top: 88px; max-height: calc(100vh - 108px); width: 304px; overflow-y: auto; padding: 14px 16px; background: #fbfaf6f2; border: 1px solid #26334d33; border-radius: 6px; font-size: 14px; line-height: 1.35; }
 .debug h2 { margin: 14px 0 6px; font: 700 14px/1.2 'Alegreya Sans', sans-serif; }
 .debug .stat { margin: 0; } .debug .stat b { font-size: 20px; margin-right: 6px; }
 .debug .row { display: flex; flex-wrap: wrap; gap: 5px; }

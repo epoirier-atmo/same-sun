@@ -35,7 +35,11 @@ void main() {
   // The painting: the photo's own colors as pigment.
   vec3 od = max(-log(max(painted.rgb, 0.03) / PAPER), 0.0);
   float pool = fbm(P, 95.0, 8.0), fine = fbm(P, 24.0, 9.0);
-  od = mix(od, floor(od * 5.0 + 0.5 + (fine - 0.5) * 0.8) / 5.0, 0.55);
+  // Fewer tones, same hue: step the amount of pigment, not each channel.
+  float load = dot(od, vec3(0.3333));
+  float stepped = floor(load * 5.0 + 0.5 + (fine - 0.5) * 0.7) / 5.0;
+  od *= mix(load, stepped, 0.45) / max(load, 1e-3);
+  od = 1.75 * (1.0 - exp(-od / 1.75)); // washes never get as dark as a photo
   od *= 0.66 + 0.5 * pool + 0.3 * (fine - 0.5);
   float rim = exp(-abs(sd - 3.0) / 4.0) * 0.75 * uEdge;
   float backrun = exp(-abs(fbm(P, 120.0, 14.0) - 0.62) * 60.0) * 0.2;
@@ -50,7 +54,7 @@ void main() {
   float a = ss(-1.4, 1.4, sd);
 
   // Pencil, only where no paint has landed yet.
-  float inkA = texture(uPainted, uv).a * step(0.0, box) * ss(0.0, 0.18, uSketch * 1.25 - 0.1 - uv.x) * (1.0 - a) * clamp(0.8 + grain * 0.7, 0.0, 1.0);
+  float inkA = (1.0 - uFocus) * texture(uPainted, uv).a * step(0.0, box) * ss(0.0, 0.18, uSketch * 1.25 - 0.1 - uv.x) * (1.0 - a) * clamp(0.8 + grain * 0.7, 0.0, 1.0);
   vec3 ink = PAPER * exp(-INK * 0.75);
   float all = max(a, inkA);
   col = mix(ink, col, a / max(all, 1e-4));

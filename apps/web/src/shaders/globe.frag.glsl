@@ -35,14 +35,15 @@ float brushLine(float lat, float lon, float target, float px, float halfW, float
   float run = along * cos(target) * 6.2831853 * U;
   float slow = fbm(vec3(run, 0.0, seed), 90.0, seed) - 0.5;
   across += slow * halfW * 0.5;
-  float bristle = 0.6 * texture(uNoise, vec3(run / 900.0, across / halfW * 0.23, seed * 0.37)).r
-                + 0.4 * texture(uNoise, vec3(run / 210.0, across / halfW * 0.41, seed * 0.71)).g;
+  float hair = 0.5 + 1.25 * (texture(uNoise, vec3(run / 3400.0, across / halfW * 0.62, seed * 0.53)).g - 0.5);
+  float bristle = 0.55 * hair + 0.35 * texture(uNoise, vec3(run / 900.0, across / halfW * 0.23, seed * 0.37)).r
+                + 0.10 * texture(uNoise, vec3(run / 210.0, across / halfW * 0.41, seed * 0.71)).g;
   float head = progress * 1.02;
   float behind = (head - along) * 360.0 + (bristle - 0.5) * 7.0;
   float loaded = exp(-max(behind, 0.0) / 14.0) * (1.0 - ss(0.97, 1.0, progress));
-  float w = halfW * (0.88 + 0.75 * slow + 0.45 * loaded);
+  float w = halfW * (0.92 + 0.6 * slow + 0.45 * loaded);
   float sd = min(w - abs(across), behind * 6.0);
-  float tooth = ss(dryness - 0.14, dryness + 0.12, bristle + 0.12 + loaded * 0.5);
+  float tooth = ss(dryness - 0.05, dryness + 0.07, bristle + 0.12 + loaded * 0.5);
   return ss(-0.9 * max(px, 0.6), 0.9 * max(px, 0.6), sd) * tooth * step(1e-4, progress) * (0.88 + 0.2 * bristle);
 }
 
@@ -69,15 +70,15 @@ void main() {
   float disc = U * (1.0 - r);
 
   // Outline of the wash: calm when dry, running far past the pencil when wet.
-  float bleed = (fbm(S, 300.0, 7.0) - 0.42) * (30.0 + 170.0 * wet * uSpill)
-              + (fbm(S, 42.0, 8.0) - 0.5) * (10.0 + 34.0 * wet * uSpill)
-              + (fbm(S, 11.0, 9.0) - 0.5) * (4.0 + 9.0 * wet);
+  float bleed = (fbm(S, 300.0, 7.0) - 0.42) * (30.0 + 150.0 * wet * uSpill)
+              + (fbm(S, 42.0, 8.0) - 0.5) * (8.0 + 20.0 * wet * uSpill)
+              + (fbm(S, 11.0, 9.0) - 0.5) * (3.5 + 3.0 * wet);
   float dsd = disc + bleed;
-  dsd = max(dsd, mix(-1e3, 8.0, step(34.0 + 34.0 * wet, disc)));
+  dsd += 260.0 * ss(18.0, 70.0 + 40.0 * wet, disc); // only the rim may miss the pencil
 
   // Paint arriving from the drop.
   float away = acos(clamp(dot(n, dirOf(uPlace)), -1.0, 1.0)) * U + max(-disc, 0.0);
-  float front = uReveal >= 1.0 ? 1e4 : uReveal * 2700.0 - 230.0 * (1.0 - uReveal);
+  float front = uReveal >= 1.0 ? 1e4 : uReveal * 2000.0 - 230.0 * (1.0 - uReveal);
   float rsd = wetFront(front, away, P, 1.0, 61.0);
 
   float lod = log2(max(px / U / max(z, 0.12) * 8192.0 / 6.2831853, 1.0));
@@ -98,8 +99,8 @@ void main() {
     float light = inside ? clamp(-0.45 * xy.x + 0.5 * xy.y + 0.74 * z, 0.0, 1.0) : clamp(dot(vec2(-0.45, 0.5), e), 0.0, 0.45);
 
     // ---- ocean ----
-    float gap = (1.2 + max(fbm(P, 38.0, 30.0) - 0.3, -0.1) * 9.0) * mix(1.0, 0.5, wet) * uGap;
-    float white = ss(0.60, 0.74, fbm(P, 210.0, 33.0) + 0.22 * light * float(inside) - 0.04 + uWhite) * 0.9 * ss(-10.0, 60.0, disc);
+    float gap = (1.2 + max(fbm(P, 38.0, 30.0) - 0.3, -0.1) * 10.0) * mix(1.0, 0.5, wet) * uGap;
+    float white = ss(0.60, 0.75, 0.80 * fbm(P, 210.0, 33.0) + 0.24 * fbm(P, 62.0, 34.0) - 0.015 + 0.22 * light * float(inside) - 0.04 + uWhite) * 0.9 * ss(-10.0, 60.0, disc);
     float open = 1.0 - 0.88 * white;
     float G = mix(0.60, 0.78, wet);
     float osd = min(min(dsd, -ls - gap), rsd);
@@ -139,16 +140,17 @@ void main() {
       vec3 east = normalize(vec3(n.z, 0.0, -n.x) + vec3(1e-5, 0.0, 0.0));
       vec3 dir = normalize(east + cross(n, east) * 1.15);
       float streak = 0.0;
-      for (int i = -2; i <= 2; i++) streak += texture(uNoise, TURN * (P + dir * float(i) * 9.0) / 118.0 + 0.17).g;
-      streak = streak / 5.0 - 0.5;
-      float hs = clamp((gd.g - 0.5) * 2.4, -0.4, 1.0) + streak * 1.9 * uBrush + 0.14 * (warmN - 0.5);
-      lay(ss(0.10, 0.36, hs) * ss(0.0, 4.0, lsd) * bare * mix(0.36, 0.28, wet) * (0.7 + 0.9 * abs(ss(0.10, 0.24, hs) - ss(0.2, 0.5, hs))), UMB, 0.5);
+      for (int i = -3; i <= 3; i++) streak += texture(uNoise, TURN * (P + dir * float(i) * 11.0) / mix(104.0, 74.0, warmN) + 0.17).g;
+      streak = streak / 7.0 - 0.5;
+      float gather = ss(0.25, 0.8, fbm(P, 95.0, 52.0)) + 0.8 * ss(0.3, 0.7, gd.r);
+      float hs = clamp((gd.g - 0.5) * 2.4, -0.4, 1.0) + streak * 3.1 * uBrush + 0.24 * (gather - 0.62) - 0.05 * gd.b;
+      lay(ss(0.10, 0.36, hs) * ss(0.0, 4.0, lsd) * bare * mix(0.36, 0.28, wet) * (1.0 - 0.6 * gd.b) * (0.7 + 0.9 * abs(ss(0.10, 0.24, hs) - ss(0.2, 0.5, hs))), UMB, 0.5);
       lay(snow * 0.13 * ss(0.0, 4.0, lsd) * mid, CER, 0.4);
     }
 
     // ---- shadow side: one more wash of ink ----
     float sh = (0.60 - light) * U * 0.9 + (mid - 0.5) * 70.0;
-    lay(wash(min(min(sh, dsd), rsd), 0.22 * uShade * ss(0.1, 0.6, 1.0 - light), 0.35 * uEdge, 6.0, 14.0), INK, 0.45);
+    lay(wash(min(sh, rsd), 0.22 * ss(-2.0, 3.0, dsd) * uShade * ss(0.1, 0.6, 1.0 - light), 0.35 * uEdge, 6.0, 14.0), INK, 0.45);
   }
 
   // ---- pencil ----
@@ -169,12 +171,13 @@ void main() {
       float fLat = sqrt(max(1.0 - pow(dot(nLat, view), 2.0), 0.0)) , fLon = sqrt(max(1.0 - pow(dot(nLon, view), 2.0), 0.0));
       float k = z / max(1e-3, 1.0);
       float sLat = abs(dLat) * uRadius * max(k / max(fLon, 0.05), 0.02), sLon = abs(dLon) * uRadius * max(k / max(fLat, 0.05), 0.02);
-      float wd = max(0.55, 0.75 / px);
+      float wd = max(0.6, 0.85 / px);
       float grat = max(1.0 - ss(wd * 0.5, wd * 1.5, sLat), (1.0 - ss(wd * 0.5, wd * 1.5, sLon)) * step(abs(lat), 1.49));
       float drawn = ss(0.0, 0.12, uPencil * 1.25 - 0.12 - 0.5 * (0.5 + 0.5 * n.y) - 0.5 * fract(lon / 6.2831853 + 0.5));
-      lines += grat * 0.34 * drawn;
+      float broken = 0.55 + 0.75 * ss(0.32, 0.5, fbm(P, 9.0, 72.0));
+      lines += grat * 0.34 * broken * drawn;
       float cpx = abs(coast0) / max(px, 1e-4) * mix(1.0, z, 0.6);
-      lines += (1.0 - ss(0.4 * wd, 1.5 * wd, cpx)) * 0.42 * ss(0.0, 0.1, uPencil * 1.3 - 0.2 - (0.5 + 0.5 * xy.x)) * ss(0.03, 0.2, z);
+      lines += (1.0 - ss(0.4 * wd, 1.5 * wd, cpx)) * mix(0.46, 0.26, paint) * ss(0.0, 0.1, uPencil * 1.3 - 0.2 - (0.5 + 0.5 * xy.x)) * ss(0.03, 0.2, z);
     }
     // Three passes of the hand around the rim, none quite closing.
     float ang = atan(xy.y, xy.x) / 6.2831853 + 0.5;
@@ -202,21 +205,21 @@ void main() {
     vec3 red = PAPER * exp(-VER * 1.08);
     float lat = asin(clamp(n.y, -1.0, 1.0)), lon = atan(n.x, n.z);
     float dl = 1.0 - ss(0.0, 0.006, r - 0.9935);
-    float m = brushLine(lat, lon, -uPlace.x, px, 2.3 * uLine, 0.50, uMirror, 71.0) * 0.62;
-    float a = brushLine(lat, lon, uPlace.x, px, 5.6 * uLine, 0.20, uStroke, 70.0);
+    float m = brushLine(lat, lon, -uPlace.x, px, 2.6 * uLine, 0.50, uMirror, 71.0) * 0.72;
+    float a = brushLine(lat, lon, uPlace.x, px, 6.2 * uLine, 0.51, uStroke, 70.0);
     a = max(a, m) * dl;
 
     // The drop that lands on the place.
     if (uBloom > 0.0 && dot(n, dirOf(uPlace)) > 0.8) {
       float d = length(n - dirOf(uPlace)) * U;
       float rad = 27.0 * uLine * (1.0 - pow(1.0 - min(uBloom, 1.0), 3.0));
-      float nb = fbm(P, 15.0, 80.0) - 0.5, nf = fbm(P, 6.0, 81.0) - 0.5;
-      float sd = rad * (1.0 + nb * 1.0 + nf * 0.35) - d;
+      float nb = fbm(P, 20.0, 80.0) - 0.5, nf = fbm(P, 8.0, 81.0) - 0.5;
+      float sd = rad * (1.0 + nb * 0.9 + nf * 0.3) - d;
       float drying = ss(0.35, 1.0, uBloom);
       float body = wash(sd, 0.50 + 0.35 * nb, mix(0.3, 1.0, drying), 3.0, max(1.2, px * 0.8));
       col *= exp(-VER * body * 0.55);
-      a = max(a, clamp(body * 0.85, 0.0, 0.62));
-      a = max(a, ss(-1.5, 1.5, rad * 0.3 * (1.0 + nf) - d));
+      a = max(a, clamp(body * 0.7, 0.0, 0.42));
+      a = max(a, ss(-1.5, 1.5, rad * 0.27 * (1.0 + nf) - d));
     }
     a = min(a, 0.95);
     col = mix(col, red * (1.0 + 0.05 * speck), a);

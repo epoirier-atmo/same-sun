@@ -10,33 +10,36 @@ function mulberry(seed: number) {
 }
 const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
 
-/** Wrapping value noise in a cube: three octaves, two channels, mean .5, deviation .25. */
+/**
+ * Wrapping noise in a cube: three octaves, two channels, mean .5, deviation .25.
+ * Cubic B-spline between lattice points, because washes need round lobes and
+ * plain value noise gives square ones.
+ */
 export function noiseVolume(N = 128) {
   const out = new Uint16Array(N * N * N * 2)
+  const upsample = (src: Float32Array, C: number, a: number, b: number) => {
+    // Lengthens the last axis from C to N and rotates it to the front.
+    const dst = new Float32Array(N * a * b)
+    for (let i = 0; i < N; i++) {
+      const f = (i / N) * C, i0 = Math.floor(f), t = f - i0
+      const w = [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6]
+      const at = [-1, 0, 1, 2].map((o) => (i0 + o + C) % C)
+      for (let j = 0, n = i * a * b; j < a * b; j++, n++)
+        dst[n] = src[j * C + at[0]] * w[0] + src[j * C + at[1]] * w[1] + src[j * C + at[2]] * w[2] + src[j * C + at[3]] * w[3]
+    }
+    return dst
+  }
   for (let ch = 0; ch < 2; ch++) {
     const sum = new Float32Array(N * N * N)
     let amp = 1
-    for (const cells of [8, 16, 32]) {
-      const rnd = mulberry(1000 + ch * 77 + cells)
-      const g = Float32Array.from({ length: cells ** 3 }, rnd)
-      const lo = new Int32Array(N), hi = new Int32Array(N), w = new Float32Array(N)
-      for (let i = 0; i < N; i++) {
-        const f = (i / N) * cells
-        lo[i] = Math.floor(f); hi[i] = (lo[i] + 1) % cells; w[i] = fade(f - lo[i])
-      }
-      let n = 0
-      for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) {
-        const a = (lo[z] * cells + lo[y]) * cells, b = (lo[z] * cells + hi[y]) * cells
-        const c = (hi[z] * cells + lo[y]) * cells, d = (hi[z] * cells + hi[y]) * cells
-        const wz = w[z], wy = w[y]
-        for (let x = 0; x < N; x++) {
-          const l = lo[x], h = hi[x], t = w[x]
-          const p = (g[a + l] * (1 - t) + g[a + h] * t) * (1 - wy) + (g[b + l] * (1 - t) + g[b + h] * t) * wy
-          const q = (g[c + l] * (1 - t) + g[c + h] * t) * (1 - wy) + (g[d + l] * (1 - t) + g[d + h] * t) * wy
-          sum[n++] += amp * (p * (1 - wz) + q * wz)
-        }
-      }
-      amp *= 0.55
+    for (const C of [8, 16, 32]) {
+      const rnd = mulberry(1000 + ch * 77 + C)
+      let g: Float32Array = Float32Array.from({ length: C ** 3 }, rnd)
+      g = upsample(g, C, C, C)
+      g = upsample(g, C, N, C)
+      g = upsample(g, C, N, N)
+      for (let i = 0; i < sum.length; i++) sum[i] += (g[i] - 0.5) * amp
+      amp *= 0.5
     }
     let m = 0, v = 0
     for (const s of sum) m += s
@@ -48,7 +51,9 @@ export function noiseVolume(N = 128) {
   const t = new THREE.Data3DTexture(out, N, N, N)
   t.format = THREE.RGFormat
   t.type = THREE.HalfFloatType
-  t.minFilter = t.magFilter = THREE.LinearFilter
+  t.minFilter = THREE.LinearMipmapNearestFilter // small levels keep fine grain cheap to read
+  t.magFilter = THREE.LinearFilter
+  t.generateMipmaps = true
   t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping
   t.unpackAlignment = 1
   t.needsUpdate = true

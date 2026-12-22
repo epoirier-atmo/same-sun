@@ -12,8 +12,9 @@ function layoutFor(w: number, h: number): Layout {
   const slot = document.getElementById('photo-slot')?.getBoundingClientRect()
   const photo = slot && slot.width > 0 ? { x: slot.x, y: slot.y, w: slot.width, h: slot.height } : null
   const room = photo ? photo.x : w
-  const r = Math.min(h * 0.415, room * 0.42)
-  return { cx: room * 0.5, cy: h * 0.5, r, photo }
+  const left = useUI.getState().debug ? 324 : 0 // make room for the debug panel
+  const r = Math.min(h * 0.415, (room - left) * 0.42)
+  return { cx: (room + left) * 0.5, cy: h * 0.5, r, photo }
 }
 
 /** GPU time per frame, where the browser allows measuring it. */
