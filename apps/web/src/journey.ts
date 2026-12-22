@@ -1,0 +1,166 @@
+import { climateDistance, formatLat, formatLon, miles, openAtlas, type Place, type PlaceName, type Point, WIDEN } from '@same-sun/core'
+import { create } from 'zustand'
+import { asset, type Dot, scene } from './scene/state'
+import { arrive, backToLine, backToOpening, visit } from './scene/timelines'
+
+export const atlas = openAtlas(async (name) => {
+  const r = await fetch(asset(`data/${name}.json`))
+  if (!r.ok) throw new Error(`${name} answered ${r.status}`)
+  return r.json()
+})
+
+/** A place, or a bare point on the map with what is known about it. */
+export interface Spot extends Place {
+  bare?: { sea: string | null; near: { place: Place; miles: number } | null }
+}
+export const LINE_WIDTH = WIDEN[0]
+
+interface Journey {
+  view: 'opening' | 'line' | 'place'
+  origin: Spot | null
+  focus: Spot | null
+  halfWidth: number
+  /** The band really used, and whether it had to grow past the one asked for. */
+  used: number
+  widened: boolean
+  /** How far the mirror search had to reach. */
+  mirrorUsed: number
+  line: Place[]
+  mirror: Place[]
+  /** Everyone in the band. Null while loading. */
+  all: Place[] | null
+  error: string | null
+}
+export const useJourney = create<Journey>(() => ({ view: 'opening', origin: null, focus: null, halfWidth: LINE_WIDTH, used: LINE_WIDTH, widened: false, mirrorUsed: LINE_WIDTH, line: [], mirror: [], all: null, error: null }))
+const get = useJourney.getState, set = useJourney.setState
+const NO_DATA = 'The place data could not be loaded. Check your connection and try again.'
+
+async function barePoint(p: Point): Promise<Spot> {
+  const [sea, around] = await Promise.all([atlas.seaAt(p).catch(() => null), atlas.band(p.lat, 1.5, true)])
+  let near: { place: Place; miles: number } | null = null
+  for (const place of around) { const d = miles(p, place); if (!near || d < near.miles) near = { place, miles: d } }
+  return {
+    ...p, id: 0, name: `${formatLat(p.lat)}, ${formatLon(p.lon)}`, kind: 'Point', country: '', countryName: null, admin: null, population: 0, knownPopulation: null,
+    climate: null, elevationM: null, timeZone: null, koppen: null, pointNote: null, bare: { sea, near: near && near.miles < 100 ? near : null },
+  }
+}
+
+function placeDots(growing = false) {
+  const { origin, line, mirror, focus } = get()
+  if (!origin) return
+  const old = new Map(scene.dots.map((d) => [d.id, d]))
+  const dot = (p: Place, kind: Dot['kind']): Dot => {
+    const was = growing ? old.get(p.id) : undefined
+    return { id: p.id, name: p.name, lat: p.lat, lon: p.lon, kind, open: was?.open ?? 0, size: was?.size ?? (kind === 'home' ? 0.8 : 0.4) }
+  }
+  const dots = [dot(origin, 'home'), ...line.map((p) => dot(p, 'line')), ...mirror.map((p) => dot(p, 'mirror'))]
+  if (focus && !dots.some((d) => d.id === focus.id)) dots.push(dot(focus, Math.abs(focus.lat - origin.lat) <= Math.abs(focus.lat + origin.lat) ? 'line' : 'mirror'))
+  scene.dots = dots
+  scene.focus = focus?.id ?? null
+  set({}) // labels read the scene, so let them know
+}
+
+let turn = 0
+async function findLine() {
+  const mine = ++turn
+  const { origin, halfWidth } = get()
+  if (!origin) return
+  try {
+    const [found, across] = await Promise.all([
+      atlas.neighbors(origin, halfWidth),
+      atlas.neighbors({ lat: -origin.lat, lon: origin.lon, climate: null }, halfWidth, 4),
+    ])
+    const all = (await atlas.band(origin.lat, found.halfWidth)).filter((p) => p.id !== origin.id)
+    if (mine !== turn) return
+    const listed = new Set([origin.id, ...found.places.map((p) => p.id)])
+    set({
+      line: found.places, used: found.halfWidth, widened: found.widened, mirrorUsed: across.halfWidth, all, error: null,
+      mirror: across.places.filter((p) => !listed.has(p.id)),
+    })
+    placeDots(true)
+  } catch { if (mine === turn) set({ error: NO_DATA }) }
+}
+
+const ref = (p: Point & { id: number }) => `${p.id}@${p.lat.toFixed(3)},${p.lon.toFixed(3)}`
+function address() {
+  const { origin, focus, view } = get()
+  const hash = origin ? `#${ref(origin)}${view === 'place' && focus ? `/${ref(focus)}` : ''}` : ''
+  if (hash !== location.hash) history.pushState(null, '', hash || location.pathname + location.search)
+}
+
+let request = 0
+async function find(p: Point & { id: number }): Promise<Spot> {
+  if (!p.id) return barePoint(p)
+  const found = await atlas.get(p)
+  if (!found) throw new Error('unknown place')
+  return found
+}
+
+/** Someone picked a place: go there and paint its line. */
+export async function choose(p: PlaceName | Point) {
+  const mine = ++request
+  try {
+    const origin = await find({ id: 'id' in p ? p.id : 0, lat: p.lat, lon: p.lon })
+    if (mine !== request) return
+    set({ view: 'line', origin, focus: null, line: [], mirror: [], all: null, halfWidth: LINE_WIDTH, used: LINE_WIDTH, widened: false, error: null })
+    placeDots()
+    arrive(origin)
+    address()
+    await findLine()
+  } catch { if (mine === request) set({ error: NO_DATA }) }
+}
+/** Look closer at one place while the line stays the same. */
+export function open(p: Spot) {
+  request++
+  set({ view: 'place', focus: p })
+  placeDots(true)
+  visit(p)
+  address()
+}
+export function showLine() {
+  const { origin } = get()
+  if (!origin) return
+  set({ view: 'line', focus: null })
+  placeDots(true)
+  backToLine(origin)
+  address()
+}
+export function startOver() {
+  request++; turn++
+  set({ view: 'opening', origin: null, focus: null, line: [], mirror: [], all: null, error: null })
+  scene.focus = null
+  backToOpening()
+  address()
+}
+let waiting: ReturnType<typeof setTimeout>
+export function setWidth(halfWidth: number) {
+  set({ halfWidth })
+  clearTimeout(waiting)
+  waiting = setTimeout(findLine, 160)
+}
+
+const REF = /^(-?\d+)@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/
+function read(text: string | undefined) {
+  const m = REF.exec(text ?? '')
+  if (!m) return null
+  const p = { id: Number(m[1]), lat: Number(m[2]), lon: Number(m[3]) }
+  return Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180 ? p : null
+}
+/** Follows the address bar: shared links, and the back button. */
+export async function follow() {
+  const [home, closer] = location.hash.slice(1).split('/').map(read)
+  if (!home) { if (get().origin) startOver(); return }
+  const { origin } = get()
+  const same = origin && (home.id ? origin.id === home.id : origin.lat === home.lat && origin.lon === home.lon)
+  if (!same) { const hash = location.hash; await choose({ ...home } as PlaceName); if (closer) history.replaceState(null, '', hash) }
+  if (closer) { try { const p = await find(closer); open(p) } catch { set({ error: NO_DATA }) } }
+  else if (same) showLine()
+}
+
+/** The month two places differ most, for the "same sun, different worlds" line. */
+export function biggestGap(a: Place, b: Place) {
+  if (!a.climate || !b.climate || !climateDistance(a.climate, b.climate)) return null
+  let month = 0
+  for (let m = 1; m < 12; m++) if (Math.abs(a.climate.tempC[m] - b.climate.tempC[m]) > Math.abs(a.climate.tempC[month] - b.climate.tempC[month])) month = m
+  return { month, here: a.climate.tempC[month], there: b.climate.tempC[month] }
+}

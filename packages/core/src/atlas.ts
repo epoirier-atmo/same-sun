@@ -45,7 +45,7 @@ export function latFile(lat: number, smallLon?: number): string {
 
 const nameAt = (f: NameFile, i: number): PlaceName => ({
   id: f.id[i], name: f.n[i], kind: f.kinds[f.k[i]], country: f.countries[f.c[i]][0], countryName: f.countries[f.c[i]][1] || null,
-  admin: f.admins[f.a[i]][0] || null, lat: f.y[i] / 1000, lon: f.x[i] / 1000,
+  admin: f.admins[f.a[i]][0] || null, lat: f.y[i] / 1e4, lon: f.x[i] / 1e4,
 })
 function placeAt(f: RecordFile, i: number): Place {
   const t = f.t[i], r = f.r[i], name = nameAt(f, i)
@@ -111,7 +111,7 @@ export function openAtlas(load: (name: string) => Promise<unknown>) {
     for (let row = Math.floor(Math.max(-90, lat - halfWidth)); row <= Math.min(89, Math.floor(lat + halfWidth)); row++)
       for (const f of small ? [`${row}`, 0, 1, 2, 3].map((q, i) => (i ? `${row}s${q}` : `${row}`)) : [`${row}`]) if (have.includes(f)) wanted.push(f)
     const files = await Promise.all(wanted.map((f) => file<RecordFile>(`lat/${f}`)))
-    const lo = (lat - halfWidth) * 1000, hi = (lat + halfWidth) * 1000
+    const lo = (lat - halfWidth) * 1e4, hi = (lat + halfWidth) * 1e4
     return files.flatMap((f) => f.id.flatMap((id, i) => (id > 0 && f.y[i] >= lo && f.y[i] <= hi ? [placeAt(f, i)] : [])))
   }
 

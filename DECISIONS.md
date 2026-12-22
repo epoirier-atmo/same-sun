@@ -40,3 +40,16 @@ The owner chose GitHub Pages hosting. This replaces the local server in the orig
 - **Contact for API headers is the repo URL,** `https://github.com/epoirier-atmo/same-sun`, through `Api-User-Agent`. This replaces the `.env` contact setting, so `.env` is gone.
 - **PDFs come from the print dialog.** The browser adds its own margins and headers unless the user turns them off, so the print stylesheet has to look right either way.
 - **Deploying is started by hand,** and only after the owner says so. No workflow exists yet.
+
+## Phase 2
+
+- **First load is 1.55 MB at full quality and 0.88 MB on low** (measured from the built site, compressed). Search and place files add about 1.6 MB once someone starts typing, or a few seconds after the globe is painted.
+- **Maps are WebP at quality 90 in two sizes.** 16 MB became 1.2 MB with no difference visible in side-by-side screenshots.
+- **Low quality** uses the small maps, a pixel ratio of at most 1.25, fewer glazes and strokes, and no Kuwahara pass. Touch devices with small screens, under 8 GB of memory or 4 or fewer cores start on low. The choice is remembered once someone makes it.
+- **A still globe is not repainted,** which saves battery.
+- **Picking a place goes to the line first,** with Lhasa-like surprises at the top. The place page is one click away. The mockups show both screens but not the order.
+- **The short list** is the most striking match (same latitude, far around the planet), then the best known of the 12 highlights. Everyone else is under "See all".
+- **When a band has to be widened, the text stops saying "shares its sun",** because at 8 degrees away it is no longer true.
+- **"Lhasa, Tibet"** follows the approved mockup. The place page says "Tibet, China", as in GeoNames. Lists use states for the US, Canada and Australia, and countries elsewhere.
+- **Left out until they work:** the "Walk the line" and "Make a report" buttons, photos, and the live day and night edge, which moves to Phase 5 with the year dial.
+- **The address bar holds the place,** so links can be shared and the back button works.

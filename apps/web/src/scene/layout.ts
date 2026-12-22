@@ -1,0 +1,31 @@
+import type { Layout } from './Painter'
+import { paint, still, useUI } from './state'
+
+export const narrow = (w: number) => w < 820
+
+const FREE: Layout['keep'] = [-1e5, 1e5, 0, 0]
+
+/** Three framings of the globe, blended by how far each one has taken over. CSS pixels. */
+export function layoutFor(w: number, h: number): Layout {
+  if (still === 'a') return { cx: 542, cy: 540, r: 443, photo: null, keep: FREE }
+  if (still === 'c') return { cx: 542, cy: 540, r: 399, photo: null, keep: FREE }
+  if (still === 'photo') return { cx: -2000, cy: 0, r: 100, photo: { x: 160, y: 120, w: 800, h: 800 * (683 / 1024) }, keep: FREE }
+  const left = useUI.getState().debug && !narrow(w) ? 324 : 0 // make room for the debug panel
+  const [o, l, p] = narrow(w)
+    ? [[0.5 * w, 0.62 * h, Math.min(0.42 * w, 0.27 * h)], [0.5 * w, 0.27 * h, Math.min(0.41 * w, 0.2 * h)], [0.5 * w, 0.25 * h, Math.min(0.6 * w, 0.27 * h)]]
+    : [[0.5 * w + left / 2, 0.58 * h, Math.min(0.352 * h, 0.36 * w)], [0.6 * w, 0.515 * h, Math.min(0.428 * h, 0.27 * w)], [0.12 * w, 0.53 * h, Math.min(0.64 * h, 0.395 * w)]]
+  const mix = (i: number) => o[i] * paint.opening + l[i] * paint.line + p[i] * paint.place
+  const keep: Layout['keep'] = narrow(w) ? [-1e5, 1e5, paint.opening * w, 0.23 * h]
+    : [paint.line * Math.max(330, 0.29 * w), w - paint.place * 0.46 * w, paint.opening * 0.2 * w, 0.2 * h]
+  return { cx: mix(0), cy: mix(1), r: mix(2) * paint.zoom, photo: null, keep }
+}
+
+export interface Spot2D { x: number; y: number; /** Above 0 on the near side. */ z: number }
+const RAD = Math.PI / 180
+export function project(lat: number, lon: number, at: Layout): Spot2D {
+  const a = lat * RAD, d = (lon - paint.lon) * RAD, v = paint.lat * RAD
+  const x = Math.cos(a) * Math.sin(d), y = Math.sin(a) * Math.cos(v) - Math.cos(a) * Math.cos(d) * Math.sin(v)
+  return { x: at.cx + x * at.r, y: at.cy - y * at.r, z: Math.sin(a) * Math.sin(v) + Math.cos(a) * Math.cos(d) * Math.cos(v) }
+}
+/** Called after every painted frame, so labels can follow the globe. */
+export const followers = new Set<(at: Layout) => void>()

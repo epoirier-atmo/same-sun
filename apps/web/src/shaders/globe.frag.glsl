@@ -5,8 +5,12 @@ uniform sampler2D uGround;  // height, lit slope, dryness
 uniform vec2 uCenter;       // px, from bottom left
 uniform float uRadius;      // px
 uniform vec2 uView;         // latitude, longitude at the center (radians)
-uniform vec2 uPlace;        // latitude, longitude of the selected place (radians)
-uniform float uPencil, uReveal, uWet, uStroke, uMirror, uBloom;
+uniform vec2 uPlace;        // where the line starts: latitude, longitude (radians)
+uniform vec3 uDrop;         // where the first paint lands
+uniform float uPencil, uReveal, uWet, uStroke, uMirror, uInk, uCoastWidth;
+const int DOTS = 20;
+uniform vec3 uDotAt[DOTS];   // blooms on the line
+uniform vec2 uDotLook[DOTS]; // how far open, how big
 uniform float uWhite, uDepth, uEdge, uGrain, uGap, uSpill, uBrush, uLine, uShade;
 
 out vec4 outColor;
@@ -79,11 +83,11 @@ void main() {
   dsd += 260.0 * ss(18.0, 70.0 + 40.0 * wet, disc); // only the rim may miss the pencil
 
   // Paint arriving from the drop.
-  float away = acos(clamp(dot(n, dirOf(uPlace)), -1.0, 1.0)) * U + max(-disc, 0.0);
+  float away = acos(clamp(dot(n, uDrop), -1.0, 1.0)) * U + max(-disc, 0.0);
   float front = uReveal >= 1.0 ? 1e4 : uReveal * 2000.0 - 230.0 * (1.0 - uReveal);
   float rsd = wetFront(front, away, P, 1.0, 61.0);
 
-  float lod = log2(max(px / U / max(z, 0.12) * 8192.0 / 6.2831853, 1.0));
+  float lod = log2(max(px / U / max(z, 0.12) * uCoastWidth / 6.2831853, 1.0));
   vec2 uv0 = mapUv(n);
   float coast0 = coastDist(textureLod(uCoast, uv0, lod).rgb);
   if (!inside) coast0 = min(coast0, disc);
@@ -116,8 +120,10 @@ void main() {
     float gl = mix(0.09, 0.17, wet) * (0.5 + deep) * open;
     float inner = osd - 2.0;
     lay(wash(min((fbm(P, 190.0, 40.0) - 0.56) * 420.0, inner), gl, 1.1 * uEdge, 2.2, max(0.9, px)), DEEP, 0.5);
+#ifndef LOW
     lay(wash(min((fbm(P, 120.0, 41.0) - 0.63) * 260.0, inner), gl, 1.1 * uEdge, 2.2, max(0.9, px)), CER, 0.5);
     lay(wash(min((fbm(P, 230.0, 42.0) - 0.66) * 500.0, inner), gl, 1.1 * uEdge, 2.2, max(0.9, px)), DEEP, 0.5);
+#endif
 
     // ---- land ----
     float lsd = min(min(ls, dsd), rsd);
@@ -128,7 +134,7 @@ void main() {
       float belt = exp(-pow((abs(asin(n.y)) - 0.42) / 0.2, 2.0));
       float dry = clamp(gd.b * 0.95 + 0.22 * belt * gd.r + 0.55 * (gd.r - 0.35) + 0.35 * (mid - 0.5), 0.0, 1.0);
       // Same paint, colored by real climate classes instead.
-      vec3 cl3 = textureLod(uClimate, uv, max(lod - 1.0, 0.0)).rgb;
+      vec3 cl3 = uClimateMix > 0.0 ? textureLod(uClimate, uv, max(lod - 2.0, 0.0)).rgb : vec3(0.0);
       float dryC = clamp(cl3.r * 1.02 + 0.3 * (mid - 0.5) + 0.12 * (m2 - 0.5), 0.0, 1.0);
       float bareGround = (1.0 - cl3.g) * (1.0 - ss(0.55, 0.85, cl3.r)); // tundra: thin color, not sand
       dry = mix(dry, dryC, uClimateMix);
@@ -142,7 +148,9 @@ void main() {
       lay(wash(lsd, LG * dry * bare * (0.35 + 0.8 * mid), 0.8 * uEdge, 3.0, ls1), OCH, 0.2);
       lay(wash(lsd, LG * bare * warm * 0.5, 0.4 * uEdge, 3.0, ls1), ROSE, 0.2);
       lay(wash(lsd, LG * green * (0.16 + 0.85 * m2) * (1.0 - 0.55 * warm), 0.95 * uEdge, 3.0, ls1), SAP, 0.28);
+#ifndef LOW
       lay(wash(lsd, LG * green * 0.3 * big, 0.2, 3.0, ls1), OCH, 0.35);
+#endif
       lay(wash(min((green * m2 - 0.42) * 90.0, lsd - 2.0), LG * 0.26, 0.8 * uEdge, 2.2, max(0.9, px)), SAP, 0.35);
       lay(wash(min((gd.r - 0.42 + 0.3 * (m2 - 0.5)) * 160.0, lsd - 2.0), LG * bare * 0.19, 0.9 * uEdge, 2.4, max(1.0, px)), UMB, 0.5);
       // Rainforest gets a second, bluer green. Tundra gets a thin grey-brown.
@@ -152,8 +160,13 @@ void main() {
       vec3 east = normalize(vec3(n.z, 0.0, -n.x) + vec3(1e-5, 0.0, 0.0));
       vec3 dir = normalize(east + cross(n, east) * 1.15);
       float streak = 0.0;
+#ifdef LOW
+      for (int i = -1; i <= 1; i++) streak += texture(uNoise, TURN * (P + dir * float(i) * 18.0) / mix(104.0, 74.0, warmN) + 0.17).g;
+      streak = (streak / 3.0 - 0.5) * 0.85;
+#else
       for (int i = -3; i <= 3; i++) streak += texture(uNoise, TURN * (P + dir * float(i) * 11.0) / mix(104.0, 74.0, warmN) + 0.17).g;
       streak = streak / 7.0 - 0.5;
+#endif
       float gather = ss(0.25, 0.8, fbm(P, 95.0, 52.0)) + 0.8 * ss(0.3, 0.7, gd.r);
       float hs = clamp((gd.g - 0.5) * 2.4, -0.4, 1.0) + streak * 3.1 * uBrush + 0.24 * (gather - 0.62) - 0.05 * gd.b;
       lay(ss(0.10, 0.36, hs) * ss(0.0, 4.0, lsd) * bare * mix(0.36, 0.28, wet) * (1.0 - 0.6 * mix(gd.b, ss(0.7, 1.0, cl3.r), uClimateMix)) * (0.7 + 0.9 * abs(ss(0.10, 0.24, hs) - ss(0.2, 0.5, hs))), UMB, 0.5);
@@ -219,19 +232,23 @@ void main() {
     float dl = 1.0 - ss(0.0, 0.006, r - 0.9935);
     float m = brushLine(lat, lon, -uPlace.x, px, 2.6 * uLine, 0.50, uMirror, 71.0) * 0.72;
     float a = brushLine(lat, lon, uPlace.x, px, 6.2 * uLine, 0.51, uStroke, 70.0);
-    a = max(a, m) * dl;
+    a = max(a, m) * dl * uInk;
 
-    // The drop that lands on the place.
-    if (uBloom > 0.0 && dot(n, dirOf(uPlace)) > 0.8) {
-      float d = length(n - dirOf(uPlace)) * U;
-      float rad = 27.0 * uLine * (1.0 - pow(1.0 - min(uBloom, 1.0), 3.0));
+    // A drop lands on each place along the line.
+    for (int i = 0; i < DOTS; i++) {
+      float open = uDotLook[i].x;
+      if (open <= 0.0) continue;
+      float d = length(n - uDotAt[i]) * U;
+      float full = 27.0 * uLine * uDotLook[i].y;
+      if (d > full * 2.2) continue;
+      float rad = full * (1.0 - pow(1.0 - min(open, 1.0), 3.0));
       float nb = fbm(P, 20.0, 80.0) - 0.5, nf = fbm(P, 8.0, 81.0) - 0.5;
       float sd = rad * (1.0 + nb * 0.9 + nf * 0.3) - d;
-      float drying = ss(0.35, 1.0, uBloom);
-      float body = wash(sd, 0.50 + 0.35 * nb, mix(0.3, 1.0, drying), 3.0, max(1.2, px * 0.8));
+      float drying = ss(0.35, 1.0, open);
+      float body = wash(sd, 0.50 + 0.35 * nb, mix(0.3, 1.0, drying), 3.0, max(1.2, px * 0.8)) * uInk;
       col *= exp(-VER * body * 0.55);
       a = max(a, clamp(body * 0.7, 0.0, 0.42));
-      a = max(a, ss(-1.5, 1.5, rad * 0.27 * (1.0 + nf) - d));
+      a = max(a, ss(-1.5, 1.5, rad * 0.27 * (1.0 + nf) - d) * uInk);
     }
     a = min(a, 0.95);
     col = mix(col, red * (1.0 + 0.05 * speck), a);

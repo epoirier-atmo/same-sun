@@ -1,17 +1,23 @@
 import { create } from 'zustand'
 
-const RAD = Math.PI / 180
-
 /** Where the paint is right now. GSAP writes to it, the render loop reads it. */
 export const paint = {
-  pencil: 0, reveal: 0, wet: 1, stroke: 0, mirror: 0, bloom: 0,
+  pencil: 0, reveal: 0, wet: 1, stroke: 0, mirror: 0, bloom: 0, ink: 0,
   sketch: 0, wash: 0, focus: 0, photoWet: 1, photoFade: 1,
-  lat: 17.7, lon: -73,
+  lat: 17.7, lon: -73, zoom: 1,
+  /** Which framing the globe is in. The three always add up to 1. */
+  opening: 1, line: 0, place: 0,
+  /** Where the painted line starts, in degrees. */
+  lineLat: 29.65, lineLon: -82.32,
 }
 export type Paint = typeof paint
 
-/** Phase 0 paints a single place. */
-export const place = { name: 'Gainesville, Florida', lat: 29.65 * RAD, lon: -82.32 * RAD }
+/** A bloom on the globe. `open` eases toward 1 once the brush has passed. */
+export interface Dot { id: number; name: string; lat: number; lon: number; size: number; open: number; kind: 'home' | 'line' | 'mirror' }
+export const scene: { dots: Dot[]; focus: number | null } = { dots: [], focus: null }
+
+/** Works at the root and under /same-sun/ alike. */
+export const asset = (name: string) => `${import.meta.env.BASE_URL}${name}`
 
 /** Everything the debug panel can change. [default, min, max, step, label] */
 export const KNOBS = {
@@ -35,7 +41,25 @@ export const KNOBS = {
 export type Knob = keyof typeof KNOBS
 export const knobDefaults = Object.fromEntries(Object.entries(KNOBS).map(([k, v]) => [k, v[0]])) as Record<Knob, number>
 
+export type Quality = 'high' | 'low'
+/** Phones and older laptops start on low. Anyone can switch. */
+function guessQuality(): Quality {
+  const nav = navigator as Navigator & { deviceMemory?: number }
+  const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900
+  return phone || (nav.deviceMemory ?? 8) < 8 || (nav.hardwareConcurrency ?? 8) <= 4 ? 'low' : 'high'
+}
+const recall = (k: string) => { try { return localStorage.getItem(`same-sun.${k}`) } catch { return null } }
+export const remember = (k: string, v: string) => { try { localStorage.setItem(`same-sun.${k}`, v) } catch { /* private window: forget it */ } }
+
 interface UI {
+  quality: Quality
+  /** True once the user has chosen, so the app stops choosing. */
+  qualityChosen: boolean
+  metric: boolean
+  /** The map files could not be loaded. */
+  failed: boolean
+  /** The globe has been pulled in close enough to run under the text. */
+  close: boolean
   knobs: Record<Knob, number>
   debug: boolean
   auto: boolean
@@ -44,7 +68,13 @@ interface UI {
   reset: () => void
 }
 const query = new URLSearchParams(location.search)
+const wanted = query.get('quality') ?? recall('quality')
 export const useUI = create<UI>((set) => ({
+  quality: wanted === 'high' || wanted === 'low' ? wanted : guessQuality(),
+  qualityChosen: wanted === 'high' || wanted === 'low',
+  metric: recall('units') === 'metric',
+  failed: false,
+  close: false,
   knobs: { ...knobDefaults },
   debug: query.has('debug'),
   auto: !query.has('still'),

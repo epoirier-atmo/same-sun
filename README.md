@@ -2,7 +2,7 @@
 
 Two places on the same latitude share the same day length and noon sun on every date of the year, and little else. Same Sun is a watercolor globe for exploring that.
 
-This is a hobby project that runs on your own computer. Phases 0 and 1 of [PLAN.md](PLAN.md) are done: the painted globe, and the place data behind it. The two are not connected yet, so there is no search box on screen.
+It is a hobby project and a static site: everything runs in the browser, with no server, account or tracking. Phases 0 to 2 of [PLAN.md](PLAN.md) are done: search for a place, watch its latitude get painted around the globe, and meet the places that share it. Photos, descriptions and weather come next.
 
 ## Run it
 
@@ -14,7 +14,9 @@ npm run setup   # downloads about 170 MB of public data and prepares it
 npm run dev     # then open http://127.0.0.1:5180
 ```
 
-Drag to turn the globe. Press `D` for the debug panel: frame rate, the four stages of each paint transition, and live shader controls.
+Type a place, or coordinates such as `29.65, -82.32`. Drag to turn the globe, scroll to zoom, and click any name to read about it. Settings has metric units and a lighter paint mode for phones and older laptops. Press `D` for the debug panel.
+
+To see the site exactly as it is built, run `npm run build` and then `npm run preview`, which serves it under `/same-sun/`. That small local server is optional. Any static host works.
 
 `npm run shots` (with the dev server running) saves the globe beside the design references in `shots/`. It needs `npx playwright install chromium` once.
 

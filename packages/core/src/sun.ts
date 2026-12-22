@@ -89,3 +89,26 @@ export function yearExtremes(lat: number, year: number) {
   }
   return { longest: longest!, shortest: shortest! }
 }
+
+/** Highest and lowest noon sun of a year. In the tropics the highest is not on the longest day. */
+export function noonRange(lat: number, year: number) {
+  let highest = { month: 1, noonHeight: -90 }, lowest = { month: 1, noonHeight: 90 }
+  for (let t = Date.UTC(year, 0, 1); t < Date.UTC(year + 1, 0, 1); t += DAY) {
+    const u = new Date(t), month = u.getUTCMonth() + 1
+    const { noonHeight } = sunDay(lat, { year, month, day: u.getUTCDate() })
+    if (noonHeight > highest.noonHeight) highest = { month, noonHeight }
+    if (noonHeight < lowest.noonHeight) lowest = { month, noonHeight }
+  }
+  return { highest, lowest }
+}
+
+/** Days of the year when the sun stays up, and when it stays down. Both 0 outside the polar circles. */
+export function polarDays(lat: number, year: number) {
+  let up = 0, down = 0
+  for (let t = Date.UTC(year, 0, 1); t < Date.UTC(year + 1, 0, 1); t += DAY) {
+    const u = new Date(t), { kind } = sunDay(lat, { year, month: u.getUTCMonth() + 1, day: u.getUTCDate() })
+    if (kind === 'sun never sets') up++
+    if (kind === 'sun never rises') down++
+  }
+  return { up, down }
+}

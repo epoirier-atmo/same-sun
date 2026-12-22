@@ -1,42 +1,59 @@
 import { Canvas } from '@react-three/fiber'
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
+import { atlas, follow, useJourney } from './journey'
 import { Globe } from './scene/Globe'
-import { still, useUI } from './scene/state'
-import { hurry, paintGlobe, photoIn } from './scene/timelines'
+import { paint, still, useUI } from './scene/state'
+import { hurry, paintGlobe } from './scene/timelines'
+import { PaintFilters } from './ui/Charts'
 import { DebugPanel } from './ui/DebugPanel'
+import { Labels } from './ui/Labels'
+import { Line } from './ui/Line'
+import { PlacePage } from './ui/PlacePage'
+import { Search } from './ui/Search'
+import { Settings } from './ui/Settings'
 
 export function App() {
+  const view = useJourney((s) => s.view), error = useJourney((s) => s.error)
+  const quality = useUI((s) => s.quality), failed = useUI((s) => s.failed), close = useUI((s) => s.close)
+  const started = useRef(false)
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      hurry()
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
       if (e.key === 'd' || e.key === 'D') useUI.setState((s) => ({ debug: !s.debug }))
-      else hurry()
     }
-    addEventListener('keydown', key)
-    return () => removeEventListener('keydown', key)
+    const go = () => void follow()
+    addEventListener('keydown', key, true) // before the search field reacts, so a new trip is not hurried
+    addEventListener('popstate', go)
+    return () => { removeEventListener('keydown', key, true); removeEventListener('popstate', go) }
   }, [])
   const ready = useCallback(() => {
     document.documentElement.dataset.ready = 'true'
-    if (still) return
-    paintGlobe().call(photoIn, [], 4.4)
+    if (still || started.current) return // switching quality must not start the show again
+    started.current = true
+    if (location.hash.length > 1) { Object.assign(paint, { pencil: 1, reveal: 1, wet: 0 }); void follow() } else paintGlobe()
+    // Once the globe is in, fetch what typing will need.
+    setTimeout(() => void atlas.warm().catch(() => {}), 2500)
   }, [])
   return (
     <>
-      <Canvas className="sheet" flat linear dpr={[1, 2]} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }} resize={{ debounce: 0 }}>
+      <Canvas className="sheet" flat linear dpr={quality === 'low' ? [1, 1.25] : [1, 2]} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }} resize={{ debounce: 0 }}>
         <Globe onReady={ready} />
       </Canvas>
-      {!still && (
-        <main>
-          <h1>Same Sun</h1>
-          <figure>
-            <div id="photo-slot" role="img" aria-label="A red and gold pagoda above a wide lake" />
-            <figcaption>
-              Sample photo: <a href="https://www.flickr.com/photos/danielbuechele/6061409035/">danielbuechele</a>,{' '}
-              <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>
-            </figcaption>
-          </figure>
+      {!still && <>
+        <PaintFilters />
+        <Labels />
+        <main className={`${view}${close ? ' close' : ''}`}>
+          {view === 'opening' && <h1 className="title">Same Sun</h1>}
+          <Search />
+          {view === 'line' && <Line />}
+          {view === 'place' && <PlacePage />}
+          {view === 'opening' && error && <p className="oops" role="alert">{error}</p>}
+          {failed && <p className="oops" role="alert">The globe could not be loaded. Check your connection and reload the page.</p>}
+          <Settings />
         </main>
-      )}
+      </>}
       <DebugPanel />
     </>
   )

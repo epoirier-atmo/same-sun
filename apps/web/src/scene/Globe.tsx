@@ -1,21 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { Vector2 } from 'three'
-import { type Layout, Painter } from './Painter'
-import { paint, still, useUI } from './state'
-import { hurry } from './timelines'
-
-function layoutFor(w: number, h: number): Layout {
-  if (still === 'a') return { cx: 542, cy: 540, r: 443, photo: null }
-  if (still === 'c') return { cx: 542, cy: 540, r: 399, photo: null }
-  if (still === 'photo') return { cx: -2000, cy: 0, r: 100, photo: { x: 160, y: 120, w: 800, h: 800 * (683 / 1024) } }
-  const slot = document.getElementById('photo-slot')?.getBoundingClientRect()
-  const photo = slot && slot.width > 0 ? { x: slot.x, y: slot.y, w: slot.width, h: slot.height } : null
-  const room = photo ? photo.x : w
-  const left = useUI.getState().debug ? 324 : 0 // make room for the debug panel
-  const r = Math.min(h * 0.415, (room - left) * 0.42)
-  return { cx: (room + left) * 0.5, cy: h * 0.5, r, photo }
-}
+import { followers, layoutFor } from './layout'
+import { Painter } from './Painter'
+import { paint, scene, useUI } from './state'
+import { calm, letGo } from './timelines'
 
 /** GPU time per frame, where the browser allows measuring it. */
 class GpuTimer {
@@ -44,18 +33,21 @@ class GpuTimer {
 
 export function Globe({ onReady }: { onReady: () => void }) {
   const { gl, size } = useThree()
-  const painter = useMemo(() => new Painter(gl), [gl])
+  const quality = useUI((s) => s.quality)
+  const painter = useMemo(() => new Painter(gl, quality === 'low'), [gl, quality])
+  useEffect(() => () => painter.dispose(), [painter])
+  const last = useRef('')
   const timer = useMemo(() => new GpuTimer(gl.getContext() as WebGL2RenderingContext), [gl])
   const spin = useRef({ held: false, vx: 0, vy: 0, idle: 9 })
   const clock = useRef({ t: 0, n: 0, worst: 0, slow: 0 })
 
-  useEffect(() => { painter.loaded.then(onReady) }, [painter, onReady])
+  useEffect(() => { painter.loaded.then(onReady, () => useUI.setState({ failed: true })) }, [painter, onReady])
 
   useEffect(() => {
     const el = gl.domElement
     const s = spin.current
     let last = [0, 0, 0]
-    const down = (e: PointerEvent) => { hurry(); s.held = true; s.vx = s.vy = 0; last = [e.clientX, e.clientY, e.timeStamp]; el.setPointerCapture(e.pointerId) }
+    const down = (e: PointerEvent) => { letGo(); s.held = true; s.vx = s.vy = 0; last = [e.clientX, e.clientY, e.timeStamp]; el.setPointerCapture(e.pointerId) }
     const move = (e: PointerEvent) => {
       if (!s.held) return
       const per = 57.3 / layoutFor(size.width, size.height).r
@@ -66,9 +58,16 @@ export function Globe({ onReady }: { onReady: () => void }) {
       last = [e.clientX, e.clientY, e.timeStamp]
     }
     const up = () => { s.held = false; s.idle = 0 }
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault()
+      letGo()
+      paint.zoom = Math.max(0.7, Math.min(4, paint.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016))))
+    }
+    el.addEventListener('wheel', wheel, { passive: false })
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move)
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
     return () => {
+      el.removeEventListener('wheel', wheel)
       el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move)
       el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up)
     }
@@ -83,11 +82,31 @@ export function Globe({ onReady }: { onReady: () => void }) {
       paint.lon += s.vx * step; paint.lat = Math.max(-80, Math.min(80, paint.lat + s.vy * step))
       const drag = Math.exp(-step * 3.2)
       s.vx *= drag; s.vy *= drag
-      if (ui.auto) paint.lon -= ui.knobs.drift * step * Math.min(1, Math.max(0, s.idle - 1.5) / 2)
+      if (ui.auto && !calm()) paint.lon -= ui.knobs.drift * step * Math.min(1, Math.max(0, s.idle - 1.5) / 2) * paint.opening
     }
-    timer.begin()
-    painter.render(paint, ui.knobs, layoutFor(size.width, size.height))
-    timer.end()
+    // Blooms open as the brush passes them. They share the line's own progress.
+    for (const d of scene.dots) {
+      if (d.kind === 'home') d.open = paint.bloom
+      else {
+        const along = ((((d.lon - paint.lineLon) % 360) + 360) % 360) / 360
+        const passed = (d.kind === 'mirror' ? paint.mirror : paint.stroke) * 1.02 > along
+        d.open = passed ? Math.min(1, d.open + step / 0.8) : 0
+      }
+      const full = d.id === scene.focus ? 1 : d.kind === 'home' ? 0.8 : d.kind === 'line' ? 0.42 : 0.34
+      d.size += (full - d.size) * Math.min(1, step * 5)
+      if (Math.abs(full - d.size) < 0.002) d.size = full
+    }
+    const layout = layoutFor(size.width, size.height)
+    if (ui.close !== paint.zoom > 1.15) useUI.setState({ close: paint.zoom > 1.15 })
+    // A still picture is not painted twice. Saves battery.
+    const look = [Object.values(paint), Object.values(ui.knobs), Object.values(layout), scene.dots.map((d) => [d.id, d.open, d.size]), size.width, size.height, gl.getPixelRatio(), painter.version, quality].join()
+    if (look !== last.current) {
+      last.current = look
+      timer.begin()
+      painter.render(paint, scene.dots, ui.knobs, layout)
+      timer.end()
+      for (const f of followers) f(layout)
+    }
 
     const c = clock.current
     c.t += dt; c.n++; c.worst = Math.max(c.worst, dt)
@@ -96,8 +115,9 @@ export function Globe({ onReady }: { onReady: () => void }) {
       const b = gl.getDrawingBufferSize(new Vector2())
       useUI.setState({ stats: { fps, worst: c.worst * 1000, gpu: timer.ms, size: `${b.x} x ${b.y}` } })
       // Step the paint resolution down if the frame rate will not hold.
-      c.slow = fps < 50 && document.hasFocus() ? c.slow + 1 : 0
+      c.slow = fps < (quality === 'low' ? 28 : 50) && document.hasFocus() ? c.slow + 1 : 0
       if (c.slow >= 4 && ui.knobs.scale > 0.6) { ui.set('scale', Math.round((ui.knobs.scale - 0.15) * 100) / 100); c.slow = 0 }
+      else if (c.slow >= 4 && quality === 'high' && !ui.qualityChosen) { ui.set('scale', 1); useUI.setState({ quality: 'low' }); c.slow = 0 }
       c.t = c.n = c.worst = 0
     }
   }, 1)

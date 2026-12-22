@@ -22,7 +22,7 @@ const save = (name, value) => {
 }
 /** Repeated text becomes a number that points into a short list. */
 const table = () => { const seen = new Map(), list = []; return { list, at: (...v) => { const k = v.join('\t'); if (!seen.has(k)) { seen.set(k, list.length); list.push(v.length > 1 ? v : v[0]) } return seen.get(k) } } }
-const milli = (v) => Math.round(v * 1000)
+const fine = (v) => Math.round(v * 1e4)
 
 /** Columns squeeze better than rows. */
 function names(rows) {
@@ -30,7 +30,7 @@ function names(rows) {
   const col = { id: [], n: [], k: [], c: [], a: [], y: [], x: [], w: [] }
   for (const r of rows) {
     col.id.push(r.id); col.n.push(r.name); col.k.push(kinds.at(r.kind)); col.c.push(countries.at(r.country ?? '', r.country_name ?? '')); col.a.push(admins.at(r.admin ?? '', r.admin_code ?? ''))
-    col.y.push(milli(r.lat)); col.x.push(milli(r.lon)); col.w.push(Math.round(r.weight * 100))
+    col.y.push(fine(r.lat)); col.x.push(fine(r.lon)); col.w.push(Math.round(r.weight * 100))
   }
   return { kinds: kinds.list, countries: countries.list, admins: admins.list, ...col }
 }

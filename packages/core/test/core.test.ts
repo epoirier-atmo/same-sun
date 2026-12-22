@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { type Candidate, chooseNeighbors, type Climate, climateDistance, insideRings, miles, parseCoordinates, relatives, subsolarPoint, sunDay, sunPosition, sunTimes, twinAndStranger, wrapLon, yearExtremes } from '../src/index.ts'
+import { dayAt, formatHours, formatLat, formatLon, KOPPEN, lineUp, noonRange, type Candidate, chooseNeighbors, type Climate, climateDistance, insideRings, miles, parseCoordinates, polarDays, relatives, subsolarPoint, sunDay, sunPosition, sunTimes, twinAndStranger, wrapLon, yearExtremes } from '../src/index.ts'
 
 const near = (a: number, b: number, tol: number, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} ${a} is not within ${tol} of ${b}`)
 
@@ -115,4 +115,37 @@ describe('neighbor selection', () => {
     const got = chooseNeighbors(origin, [at(1, -100, 'A'), at(2, 10, 'B'), at(3, 179, 'C'), at(4, -179, 'D')], { halfWidth: 0.5 })
     assert.deepEqual(got.map((p) => p.id), [2, 3, 4, 1])
   })
+})
+
+describe('words', () => {
+  test('latitudes and longitudes name their hemisphere, except on the line', () => {
+    assert.equal(formatLat(29.652), '29.65° N'); assert.equal(formatLat(-29.86), '29.86° S'); assert.equal(formatLat(-0.001), '0.00°')
+    assert.equal(formatLon(-82.325), '82.33° W'); assert.equal(formatLon(91.1), '91.10° E')
+  })
+  test('hours never read "9 h 60 m"', () => { assert.equal(formatHours(10.233), '10 h 14 m'); assert.equal(formatHours(9.9999), '10 h 0 m') })
+  test('all 30 climate classes have words', () => assert.equal(Object.keys(KOPPEN).length, 30))
+  test('the list leads with the same latitude far away, then the closest', () => {
+    const at = (n: string, lat: number, lon: number, population = 1e6) => ({ n, lat, lon, population })
+    const got = lineUp({ lat: 29.65, lon: -82.32 }, [at('Houston', 29.76, -95.4), at('Cairo', 30.06, 31.2), at('Lhasa', 29.65, 91.1), at('Shiraz', 29.61, 52.5)], 0.5)
+    assert.deepEqual(got.map((p) => p.n), ['Lhasa', 'Shiraz', 'Houston', 'Cairo'])
+    assert.deepEqual(lineUp({ lat: 0, lon: 0 }, [], 0.5), [])
+    const short = lineUp({ lat: 29.65, lon: -82.32 }, [at('Village', 29.65, 10, 900), at('Lhasa', 29.65, 91.1), at('Cairo', 30.06, 31.2)], 0.5, 2)
+    assert.deepEqual(short.map((p) => p.n), ['Lhasa', 'Cairo'], 'a village does not push out Cairo')
+  })
+  test('the day turns over by local time', () => {
+    const now = new Date('2026-12-22T20:00Z')
+    assert.equal(dayAt(now, 'Asia/Shanghai', 91).day, 23); assert.equal(dayAt(now, 'America/New_York', -82).day, 22)
+    assert.equal(dayAt(now, null, 150).day, 23); assert.equal(dayAt(new Date('2026-01-01T03:00Z'), null, -90).year, 2025)
+  })
+})
+test('the highest noon sun: June in Florida, December in Durban, an equinox on the equator', () => {
+  assert.equal(noonRange(29.65, 2026).highest.month, 6); assert.equal(noonRange(-29.86, 2026).highest.month, 12)
+  const q = noonRange(-0.23, 2026).highest
+  assert.ok([3, 9].includes(q.month)); assert.ok(q.noonHeight > 89.7)
+  assert.ok(noonRange(78.22, 2026).lowest.noonHeight < -11)
+})
+test('about four months of midnight sun in Longyearbyen, none in Gainesville', () => {
+  const p = polarDays(78.22, 2026)
+  near(p.up, 126, 4, 'days up'); near(p.down, 111, 5, 'days down')
+  assert.deepEqual(polarDays(29.65, 2026), { up: 0, down: 0 })
 })
